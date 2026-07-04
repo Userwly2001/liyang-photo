@@ -10,11 +10,10 @@ RUN npm config set strict-ssl false \
   && npm config set fetch-retry-maxtimeout 120000
 
 # Install dependencies (includes devDeps like tsx for seeding).
-# Prisma is generated after the schema is copied so dependency install can stay cached.
+# Postinstall prisma generate runs successfully because schema is available.
 COPY package.json package-lock.json* ./
-RUN npm ci
-
 COPY prisma ./prisma
+RUN npm ci
 RUN npx prisma generate
 
 # Copy source
