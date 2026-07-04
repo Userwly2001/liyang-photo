@@ -10,11 +10,13 @@ RUN npm config set strict-ssl false \
   && npm config set fetch-retry-maxtimeout 120000
 
 # Install dependencies (includes devDeps like tsx for seeding).
-# Postinstall prisma generate runs successfully because schema is available.
+# Prisma is generated after the schema is copied so dependency install can stay cached.
 COPY package.json package-lock.json* ./
+RUN npm ci --ignore-scripts
+# Alpine-specific: explicitly install the native binary that npm ci may skip
+RUN npm install lightningcss-linux-x64-musl --no-save
+
 COPY prisma ./prisma
-RUN npm install
-RUN npx prisma generate
 
 # Copy source
 COPY . .

@@ -13,7 +13,7 @@
     "vocab:audio": "tsx scripts/generate-vocab-audio.ts",
     "vocab:audio:upload": "tsx scripts/generate-vocab-audio.ts --upload",
     "setup": "prisma db push && tsx scripts/seed.ts",
-    "postinstall": "prisma generate 2>/dev/null || true"
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
