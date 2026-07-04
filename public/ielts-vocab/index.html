@@ -506,6 +506,9 @@
       box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
     }
     .page-switch:hover { color: var(--accent); }
+    .home-switch {
+      top: 72px;
+    }
     @media (max-width: 600px) {
       .sidebar { width: 100%; right: -100%; }
       .page-switch {
@@ -514,6 +517,9 @@
         min-height: 38px;
         padding: 0 12px;
         font-size: 0.8rem;
+      }
+      .home-switch {
+        top: 58px;
       }
       body {
         align-items: flex-start;
@@ -619,6 +625,7 @@
 </head>
 <body>
 <a class="page-switch" href="/ielts-vocab/handout.html">课程讲义</a>
+<a class="page-switch home-switch" href="/">个人主页</a>
 <button class="sidebar-toggle" id="sidebarToggle" title="词汇总览">📋</button>
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
