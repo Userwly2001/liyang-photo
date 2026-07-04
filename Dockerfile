@@ -12,7 +12,7 @@ RUN npm config set strict-ssl false \
 # Install dependencies (includes devDeps like tsx for seeding).
 # Prisma is generated after the schema is copied so dependency install can stay cached.
 COPY package.json package-lock.json* ./
-RUN npm ci
+RUN npm ci --include=optional --include=dev
 
 COPY prisma ./prisma
 RUN npx prisma generate
