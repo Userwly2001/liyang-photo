@@ -232,6 +232,22 @@
       border-color: var(--accent);
       box-shadow: 0 0 0 3px rgba(59,130,246,0.16);
     }
+    .answer-format-hint {
+      display: none;
+      width: min(520px, 100%);
+      align-self: center;
+      margin-top: -4px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: var(--accent-light);
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      line-height: 1.45;
+      text-align: center;
+    }
+    .answer-format-hint strong {
+      color: var(--text);
+    }
     @keyframes bounceCorrect { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
     @keyframes shakeWrong { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
     .result-area { text-align: center; font-weight: 500; min-height: 28px; }
@@ -575,6 +591,9 @@
         min-height: 46px;
         font-size: 1rem;
       }
+      .answer-format-hint {
+        display: block;
+      }
       .actions {
         position: sticky;
         bottom: 8px;
@@ -676,6 +695,9 @@
     aria-label="输入单词拼写"
     placeholder="输入单词"
   >
+  <div class="answer-format-hint">
+    <strong>严格按原拼写输入</strong>：空格和连字符都要一致，例如 <strong>carbon dioxide</strong>、<strong>carry-on</strong>。
+  </div>
   <div class="result-area" id="resultArea"></div>
   <div class="example-box" id="exampleBox">
     <span id="exampleEN"></span>
