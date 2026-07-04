@@ -13,7 +13,7 @@ RUN npm config set strict-ssl false \
 # Postinstall prisma generate runs successfully because schema is available.
 COPY package.json package-lock.json* ./
 COPY prisma ./prisma
-RUN npm ci
+RUN npm install
 RUN npx prisma generate
 
 # Copy source
