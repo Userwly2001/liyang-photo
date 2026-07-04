@@ -687,6 +687,7 @@
   let vocabAudioManifest = null;
   let vocabAudioPromise = null;
   let wordAudio = null;
+  const vocabSignedUrlCache = new Map();
   function loadVocabAudioManifest(){
     if(vocabAudioPromise) return vocabAudioPromise;
     vocabAudioPromise = fetch(`/ielts-vocab/audio-manifest.json?v=${VOCAB_AUDIO_VERSION}&t=${Date.now()}`, {
@@ -718,14 +719,24 @@
     if(!entry?.key) return false;
     const statusEl = document.getElementById("speechStatus");
     try{
-      const res = await fetch("/api/vocab/audio?key=" + encodeURIComponent(entry.key), { credentials: "same-origin" });
-      const result = await res.json();
-      if(!res.ok || !result.success) throw new Error(result.error || "音频获取失败");
+      const cached = vocabSignedUrlCache.get(entry.key);
+      let audioUrl = cached && cached.expiresAt > Date.now() ? cached.url : "";
+      if(!audioUrl){
+        const res = await fetch("/api/vocab/audio?key=" + encodeURIComponent(entry.key), { credentials: "same-origin" });
+        const result = await res.json();
+        if(!res.ok || !result.success) throw new Error(result.error || "音频获取失败");
+        audioUrl = result.data.url;
+        const expiresIn = Number(result.data.expiresIn || 600);
+        vocabSignedUrlCache.set(entry.key, {
+          url: audioUrl,
+          expiresAt: Date.now() + Math.max(30, expiresIn - 60) * 1000
+        });
+      }
       if(wordAudio){
         wordAudio.pause();
         wordAudio.currentTime = 0;
       }
-      wordAudio = new Audio(result.data.url);
+      wordAudio = new Audio(audioUrl);
       wordAudio.preload = "auto";
       statusEl.textContent = "🔊";
       wordAudio.onended = () => { statusEl.textContent = ""; };
@@ -770,8 +781,8 @@
     });
   }
   async function speakWord(word, wordData){
-    if(await speakWithBrowser(word)) return;
     if(wordData && await playWordAudio(wordData)) return;
+    if(await speakWithBrowser(word)) return;
     const statusEl = document.getElementById('speechStatus');
     statusEl.textContent='⚠️';
   }
