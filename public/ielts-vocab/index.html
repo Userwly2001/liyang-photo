@@ -207,6 +207,31 @@
       color: var(--wrong);
       animation: shakeWrong 0.4s ease;
     }
+    .slot.word-separator {
+      width: 18px;
+      border-bottom-color: transparent;
+    }
+    .native-answer-input {
+      display: none;
+      width: min(520px, 100%);
+      align-self: center;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--card-bg);
+      color: var(--text);
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0;
+      padding: 12px 16px;
+      text-align: center;
+      outline: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+      text-transform: lowercase;
+    }
+    .native-answer-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.16);
+    }
     @keyframes bounceCorrect { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
     @keyframes shakeWrong { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
     .result-area { text-align: center; font-weight: 500; min-height: 28px; }
@@ -543,7 +568,23 @@
         font-size: 0.9rem;
       }
       .mobile-keyboard {
-        display: flex;
+        display: none;
+      }
+      .native-answer-input {
+        display: block;
+        min-height: 46px;
+        font-size: 1rem;
+      }
+      .actions {
+        position: sticky;
+        bottom: 8px;
+        z-index: 20;
+        padding: 8px;
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        background: var(--panel-bg);
+        backdrop-filter: blur(16px);
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
       }
       .book-panel {
         min-width: 100%;
@@ -623,6 +664,18 @@
 
   <div class="chinese-meaning" id="chineseDisplay"></div>
   <div class="letter-slots" id="letterSlots"></div>
+  <input
+    type="text"
+    class="native-answer-input"
+    id="answerInput"
+    inputmode="text"
+    autocomplete="off"
+    autocorrect="off"
+    autocapitalize="none"
+    spellcheck="false"
+    aria-label="输入单词拼写"
+    placeholder="输入单词"
+  >
   <div class="result-area" id="resultArea"></div>
   <div class="example-box" id="exampleBox">
     <span id="exampleEN"></span>
@@ -798,6 +851,7 @@
   const modeIcon = document.getElementById('modeIcon'), modeText = document.getElementById('modeText');
   const chineseDisplay = document.getElementById('chineseDisplay');
   const letterSlots = document.getElementById('letterSlots');
+  const answerInput = document.getElementById('answerInput');
   const resultArea = document.getElementById('resultArea');
   const exampleBox = document.getElementById('exampleBox');
   const exampleEN = document.getElementById('exampleEN'), exampleCN = document.getElementById('exampleCN');
@@ -878,6 +932,8 @@
     exampleBox.style.display = 'none';
     chineseDisplay.textContent = '';
     letterSlots.innerHTML = '';
+    answerInput.value = '';
+    answerInput.disabled = false;
   }
 
   async function loadActiveUserState(){
@@ -1044,6 +1100,7 @@
   function handleTimeout(){
     if(isAnswered) return;
     isAnswered = true;
+    answerInput.disabled = true;
     wrongTotal++; playWrong();
     resultArea.innerHTML = `<span style="color:#ef4444;">⏰ 时间到！正确单词：<strong>${currentWord.word}</strong></span>`;
     if(!wrongBook.some(w=>w.id===currentWord.id)) wrongBook.push(currentWord);
@@ -1060,13 +1117,19 @@
     currentIndex = currentIndex % shuffledWords.length;
     currentWord = shuffledWords[currentIndex];
     userInput = []; isAnswered = false;
+    answerInput.value = '';
+    answerInput.disabled = false;
+    answerInput.maxLength = currentWord.word.length;
     resultArea.textContent = ''; exampleBox.style.display = 'none';
     startTime = Date.now();
     if(globalMode==='random') currentMode = Math.random()<0.5?'chinese':'audio';
     else currentMode = globalMode;
     if(currentMode==='chinese') chineseDisplay.textContent = currentWord.meaningCN;
     else { chineseDisplay.textContent = ''; speakWord(currentWord.word, currentWord); }
-    if(hintEnabled && currentWord.word.length>0) userInput = [currentWord.word[0].toLowerCase()];
+    if(hintEnabled && currentWord.word.length>0) {
+      userInput = [currentWord.word[0].toLowerCase()];
+      syncAnswerInputFromUserInput();
+    }
     renderSlots();
     if(timerEnabled) startTimer();
     updateStats(); saveState();
@@ -1078,6 +1141,7 @@
     for(let i=0; i<len; i++){
       const letter = userInput[i] || '';
       let cls = 'slot';
+      if(currentWord.word[i] === ' ') cls += ' word-separator';
       if(hintEnabled && i===0) cls += ' hint';
       if(!isAnswered && i===userInput.length) cls += ' active-slot';
       if(isAnswered){
@@ -1114,11 +1178,14 @@
 
   function submitAnswer(){
     if(!currentWord || isAnswered) return;
-    if(userInput.length < currentWord.word.length){ resultArea.innerHTML='<span style="color:#f59e0b;">请完成单词再提交</span>'; return; }
+    syncUserInputFromAnswerInput();
+    const inputWord = normalizeAnswer(answerInput.value);
+    const correctWord = normalizeAnswer(currentWord.word);
+    if(inputWord.length < correctWord.length){ resultArea.innerHTML='<span style="color:#f59e0b;">请完成单词再提交</span>'; return; }
     clearInterval(timerInterval);
     isAnswered = true;
-    const inputWord = userInput.join('').toLowerCase().replace(/\s/g,'');
-    const correct = inputWord === currentWord.word.toLowerCase();
+    answerInput.disabled = true;
+    const correct = inputWord === correctWord;
     if(correct){ correctTotal++; playCorrect(); resultArea.innerHTML='<span style="color:#10b981;">✔️ 正确！</span>'; }
     else {
       wrongTotal++; playWrong();
@@ -1230,6 +1297,7 @@
     if(!currentWord || isAnswered) return;
     if(userInput.length < currentWord.word.length){
       userInput.push(letter.toLowerCase());
+      syncAnswerInputFromUserInput();
       renderSlots();
     }
   }
@@ -1239,31 +1307,66 @@
     if(hintEnabled && userInput.length <= 1) return;
     if(userInput.length>0){
       userInput.pop();
+      syncAnswerInputFromUserInput();
       renderSlots();
     }
   }
 
-  function renderMobileKeyboard(){
-    const letters = 'abcdefghijklmnopqrstuvwxyz'.split('');
-    mobileKeyboard.innerHTML = [
-      ...letters.map(letter => `<button type="button" class="key-btn" data-key="${letter}">${letter}</button>`),
-      '<button type="button" class="key-btn wide" data-key="-">-</button>',
-      '<button type="button" class="key-btn wide" data-action="backspace">删除</button>'
-    ].join('');
-    mobileKeyboard.querySelectorAll('[data-key]').forEach(btn => {
-      btn.addEventListener('click', () => inputLetter(btn.dataset.key));
-    });
-    mobileKeyboard.querySelector('[data-action="backspace"]').addEventListener('click', deleteLetter);
+  function sanitizeAnswer(value){
+    return value
+      .replace(/[‐‑‒–—―]/g, '-')
+      .replace(/[^a-zA-Z\-\s]/g, '')
+      .toLowerCase()
+      .slice(0, currentWord ? currentWord.word.length : value.length);
   }
-  renderMobileKeyboard();
+
+  function normalizeAnswer(value){
+    return sanitizeAnswer(value).trim().replace(/\s+/g, ' ');
+  }
+
+  function syncAnswerInputFromUserInput(){
+    answerInput.value = userInput.join('');
+  }
+
+  function syncUserInputFromAnswerInput(){
+    if(!currentWord) return;
+    let value = sanitizeAnswer(answerInput.value);
+    if(hintEnabled && currentWord.word.length > 0){
+      const hint = currentWord.word[0].toLowerCase();
+      if(!value.startsWith(hint)) value = hint + value.replace(new RegExp(`^${hint}+`), '');
+      value = value.slice(0, currentWord.word.length);
+    }
+    answerInput.value = value;
+    userInput = value.split('');
+  }
+
+  answerInput.addEventListener('input', ()=>{
+    if(isAnswered) return;
+    syncUserInputFromAnswerInput();
+    renderSlots();
+  });
+
+  answerInput.addEventListener('keydown', e=>{
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      if(!isAnswered) submitAnswer();
+      else moveToNextWord();
+    }
+  });
+
+  answerInput.addEventListener('focus', ()=>initSpeech(), {once:true});
+  letterSlots.addEventListener('click', ()=>{
+    if(!isAnswered) answerInput.focus();
+  });
 
   // ✅ 修复连字符输入 (原正则只允许字母，现允许字母和连字符)
   document.addEventListener('keydown', e=>{
     if(!currentWord) return;
+    if(e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
     if(e.key==='Enter'){ e.preventDefault(); if(!isAnswered) submitAnswer(); else moveToNextWord(); return; }
     if(isAnswered) return;
     // 允许字母 (a-z, A-Z) 以及连字符 '-'
-    if(/^[a-zA-Z\-]$/.test(e.key)){
+    if(/^[a-zA-Z\-\s]$/.test(e.key)){
       e.preventDefault();
       inputLetter(e.key);
     }
