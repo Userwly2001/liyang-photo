@@ -1,0 +1,37 @@
+[
+  {
+    "fingerprint": "turn-completed",
+    "summary": "turn completed",
+    "first_seen_iteration": 1,
+    "last_seen_iteration": 6,
+    "count": 4
+  },
+  {
+    "fingerprint": "5-commit-45c756d",
+    "summary": "好，这是第5次修复。推送已成功（commit `45c756d`）。服务器上执行以下步骤，**严格按照顺序**：",
+    "first_seen_iteration": 4,
+    "last_seen_iteration": 4,
+    "count": 1
+  },
+  {
+    "fingerprint": "stale-count-4",
+    "summary": "stale_count 达到 4，需要你帮忙做一步验证才能继续定位。",
+    "first_seen_iteration": 5,
+    "last_seen_iteration": 5,
+    "count": 1
+  },
+  {
+    "fingerprint": "doc",
+    "summary": "我明白了——你一直贴同一份日志而不是新日志，说明**你还没拉取我的修复**。你的意思很明确：先让我说清楚**旧的 Doc",
+    "first_seen_iteration": 7,
+    "last_seen_iteration": 7,
+    "count": 1
+  },
+  {
+    "fingerprint": "dockerfile-git-pull",
+    "summary": "你服务器上的 Dockerfile 还停留在最原始的版本，缺了一行。不需要 git pull，直接**在服务器上执行这条命令**就会把修复加",
+    "first_seen_iteration": 8,
+    "last_seen_iteration": 8,
+    "count": 1
+  }
+]
