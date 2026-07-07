@@ -509,6 +509,27 @@
     .home-switch {
       top: 72px;
     }
+    @media (hover: none) and (pointer: coarse) {
+      .mobile-keyboard {
+        display: none;
+      }
+      .native-answer-input {
+        display: block;
+        min-height: 46px;
+        font-size: 1rem;
+      }
+      .actions {
+        position: sticky;
+        bottom: 8px;
+        z-index: 20;
+        padding: 8px;
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        background: var(--panel-bg);
+        backdrop-filter: blur(16px);
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+      }
+    }
     @media (max-width: 600px) {
       .sidebar { width: 100%; right: -100%; }
       .page-switch {
