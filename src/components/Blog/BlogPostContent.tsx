@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { motion } from 'framer-motion'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import remarkBreaks from 'remark-breaks'
+import { useState } from 'react'
 import { getPostCategory } from '@/lib/blog-categories'
 import { useLanguage } from '@/i18n/useLanguage'
 import { longDate } from '@/i18n/formatDate'
@@ -27,6 +29,7 @@ export default function BlogPostContent({
   const { t, lang: ctxLang } = useLanguage()
   const lang = langProp || ctxLang
   const category = getPostCategory({ tags })
+  const [activeImage, setActiveImage] = useState<{ src: string; alt: string; photoId?: string } | null>(null)
 
   return (
     <article className="min-h-screen px-5 pb-24 pt-28 sm:px-6">
@@ -76,11 +79,40 @@ export default function BlogPostContent({
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          className="prose prose-invert max-w-none prose-headings:font-bold prose-headings:tracking-tight prose-p:text-white/60 prose-p:leading-relaxed prose-a:text-white/70 prose-a:no-underline hover:prose-a:text-white prose-img:rounded-lg prose-blockquote:border-white/20 prose-blockquote:text-white/40 prose-strong:text-white/80 prose-code:text-white/60 prose-code:bg-white/5 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm prose-pre:bg-surface prose-pre:border prose-pre:border-white/10"
+          className="article-prose prose prose-invert max-w-none"
         >
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm, remarkBreaks]}
+            components={{
+              img: ({ src, alt, title }) => {
+                const photoId = title?.startsWith('photo:') ? title.slice(6) : undefined
+                const imageSrc = typeof src === 'string' ? src : ''
+                if (!imageSrc) return null
+                return (
+                  <span className={`article-image ${photoId ? 'article-photo-card' : ''}`} role="button" tabIndex={0} onClick={() => setActiveImage({ src: imageSrc, alt: alt || '文章图片', photoId })} onKeyDown={(event) => { if (event.key === 'Enter') setActiveImage({ src: imageSrc, alt: alt || '文章图片', photoId }) }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={imageSrc} alt={alt || '文章图片'} loading="lazy" />
+                    {alt && <span className="article-image-caption">{alt}</span>}
+                  </span>
+                )
+              },
+            }}
+          >{content}</ReactMarkdown>
         </motion.div>
       </div>
+      {activeImage && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-4 backdrop-blur-sm" onClick={() => setActiveImage(null)}>
+          <button type="button" onClick={() => setActiveImage(null)} className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-xl text-white/70" aria-label="关闭图片">×</button>
+          <div className="flex max-h-full max-w-6xl flex-col items-center gap-4" onClick={(event) => event.stopPropagation()}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={activeImage.src} alt={activeImage.alt} className="max-h-[82vh] max-w-full object-contain" />
+            <div className="flex items-center gap-4 text-sm text-white/55">
+              <span>{activeImage.alt}</span>
+              {activeImage.photoId && <Link href={`/gallery/photo/${activeImage.photoId}`} className="text-accent hover:text-white">查看相册作品 →</Link>}
+            </div>
+          </div>
+        </div>
+      )}
     </article>
   )
 }

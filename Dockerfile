@@ -13,10 +13,16 @@ RUN npm config set strict-ssl false \
 # Prisma is generated after the schema is copied so dependency install can stay cached.
 COPY package.json package-lock.json* ./
 RUN npm ci --ignore-scripts
-# Alpine-specific: explicitly install the native binary that npm ci may skip
-RUN npm install lightningcss-linux-x64-musl --no-save
+# Alpine-specific: explicitly install the native binary that npm ci may skip.
+# Keep the same Dockerfile usable on ARM64 Macs and x86_64 production hosts.
+RUN case "$(uname -m)" in \
+      x86_64) npm install lightningcss-linux-x64-musl --no-save ;; \
+      aarch64|arm64) npm install lightningcss-linux-arm64-musl --no-save ;; \
+      *) echo "Unsupported container architecture: $(uname -m)" >&2; exit 1 ;; \
+    esac
 
 COPY prisma ./prisma
+RUN npx prisma generate
 
 # Copy source
 COPY . .

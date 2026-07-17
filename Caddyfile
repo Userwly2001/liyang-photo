@@ -1,8 +1,9 @@
-http://leonwang.cc {
-    redir https://www.leonwang.cc{uri} permanent
+http://localhost, http://127.0.0.1 {
+    reverse_proxy app:3000
+    encode gzip
 }
 
-https://leonwang.cc {
+leonwang.cc {
     redir https://www.leonwang.cc{uri} permanent
 }
 
@@ -22,9 +23,4 @@ www.leonwang.cc {
     request_body {
         max_size 20MB
     }
-}
-
-xuefeng.leonwang.cc {
-    reverse_proxy 172.21.0.1:8765
-    encode gzip
 }

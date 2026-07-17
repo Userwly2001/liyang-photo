@@ -9,10 +9,11 @@ services:
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-sqlwly2026!@#}"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
     networks:
       - app_network
+    # 不暴露端口到公网，仅内网访问
+    # ports:
+    #   - "5432:5432"
 
   app:
     build: .
@@ -20,43 +21,47 @@ services:
     restart: unless-stopped
     depends_on:
       - postgres
-    env_file:
-      - .env.local
     environment:
-      DATABASE_URL: "${DATABASE_URL:-postgresql://photography:sqlwly2026%21%40%23@postgres:5432/liyang_photo}"
+      # Always use the Docker service hostname inside the application container.
+      DATABASE_URL: "postgresql://photography:sqlwly2026%21%40%23@postgres:5432/liyang_photo"
       JWT_SECRET: "${JWT_SECRET:-sqlwly2026!@#}"
-      ADMIN_USERNAME: "${ADMIN_USERNAME:-admin}"
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: "${ADMIN_PASSWORD:-dailywang2026!@#}"
       NEXT_PUBLIC_SITE_URL: "${NEXT_PUBLIC_SITE_URL:-https://www.leonwang.cc}"
       GOOGLE_SITE_VERIFICATION: "${GOOGLE_SITE_VERIFICATION:-}"
       BING_SITE_VERIFICATION: "${BING_SITE_VERIFICATION:-}"
       BAIDU_SITE_VERIFICATION: "${BAIDU_SITE_VERIFICATION:-}"
+      TENCENT_COS_SECRET_ID: "${TENCENT_COS_SECRET_ID}"
+      TENCENT_COS_SECRET_KEY: "${TENCENT_COS_SECRET_KEY}"
+      TENCENT_COS_BUCKET: "${TENCENT_COS_BUCKET:-ielts-audio-1327591060}"
+      TENCENT_COS_REGION: "${TENCENT_COS_REGION:-ap-shanghai}"
       NODE_ENV: production
-    ports:
-      - "3000:3000"
+    # 不暴露端口到公网
+    # ports:
+    #   - "3000:3000"
     volumes:
       - uploads:/app/public/uploads
     networks:
       - app_network
 
-  nginx:
-    image: nginx:alpine
-    container_name: liyang-photo-nginx
+  caddy:
+    image: caddy:alpine
+    container_name: liyang-photo-caddy
     restart: unless-stopped
     ports:
       - "80:80"
       - "443:443"
     volumes:
-      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
       - uploads:/var/www/uploads:ro
-    depends_on:
-      - app
     networks:
       - app_network
 
 volumes:
   postgres_data:
   uploads:
+  caddy_data:
 
 networks:
   app_network:

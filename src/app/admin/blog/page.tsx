@@ -12,6 +12,7 @@ interface BlogPost {
   slug: string
   content: string
   excerpt: string | null
+  coverImage: string | null
   tags: string[]
   published: boolean
   createdAt: string
@@ -23,9 +24,12 @@ const emptyForm = {
   slug: '',
   content: '',
   excerpt: '',
+  coverImage: '',
   tags: '',
   published: false,
 }
+
+const blogDraftKey = 'leonphoto-blog-editor-draft'
 
 export default function AdminBlogPage() {
   const [posts, setPosts] = useState<BlogPost[]>([])
@@ -37,6 +41,7 @@ export default function AdminBlogPage() {
   const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState<'success' | 'error'>('success')
+  const [initialFormSnapshot, setInitialFormSnapshot] = useState(JSON.stringify(emptyForm))
   const router = useRouter()
 
   const getToken = useCallback(() => {
@@ -77,23 +82,72 @@ export default function AdminBlogPage() {
   }, [fetchPosts, getToken, router])
 
   const openCreateForm = () => {
-    setForm(emptyForm)
+    let nextForm = emptyForm
+    try {
+      const saved = localStorage.getItem(blogDraftKey)
+      const draft = saved ? JSON.parse(saved) as { editingId: string | null; form: typeof emptyForm } : null
+      if (draft?.editingId === null && draft.form?.content) {
+        nextForm = draft.form
+        setMessage('已恢复上次未保存的随笔草稿')
+        setMessageType('success')
+      }
+    } catch {
+      localStorage.removeItem(blogDraftKey)
+    }
+    setForm(nextForm)
     setEditingId(null)
+    setInitialFormSnapshot(JSON.stringify(nextForm))
     setShowForm(true)
   }
 
   const openEditForm = (post: BlogPost) => {
-    setForm({
+    let nextForm = {
       title: post.title,
       slug: post.slug,
       content: post.content,
       excerpt: post.excerpt || '',
+      coverImage: post.coverImage || '',
       tags: post.tags.join(', '),
       published: post.published,
-    })
+    }
+    try {
+      const saved = localStorage.getItem(blogDraftKey)
+      const draft = saved ? JSON.parse(saved) as { editingId: string | null; form: typeof emptyForm } : null
+      if (draft?.editingId === post.id) {
+        nextForm = draft.form
+        setMessage('已恢复这篇随笔未保存的编辑内容')
+        setMessageType('success')
+      }
+    } catch {
+      localStorage.removeItem(blogDraftKey)
+    }
+    setForm(nextForm)
     setEditingId(post.id)
+    setInitialFormSnapshot(JSON.stringify(nextForm))
     setShowForm(true)
   }
+
+  const hasUnsavedChanges = showForm && JSON.stringify(form) !== initialFormSnapshot
+
+  const closeEditor = () => {
+    if (hasUnsavedChanges && !confirm('当前内容尚未保存，关闭后仍会保留本地草稿。确定关闭编辑器？')) return
+    setShowForm(false)
+  }
+
+  useEffect(() => {
+    if (!showForm || !hasUnsavedChanges) return
+    const timer = window.setTimeout(() => {
+      localStorage.setItem(blogDraftKey, JSON.stringify({ editingId, form, savedAt: Date.now() }))
+    }, 350)
+    return () => window.clearTimeout(timer)
+  }, [editingId, form, hasUnsavedChanges, showForm])
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return
+    const protectDraft = (event: BeforeUnloadEvent) => { event.preventDefault() }
+    window.addEventListener('beforeunload', protectDraft)
+    return () => window.removeEventListener('beforeunload', protectDraft)
+  }, [hasUnsavedChanges])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -115,6 +169,7 @@ export default function AdminBlogPage() {
         slug: form.slug.trim(),
         content: form.content.trim(),
         excerpt: form.excerpt.trim() || null,
+        coverImage: form.coverImage.trim() || null,
         tags: form.tags.split(',').map((t) => t.trim()).filter(Boolean),
         published: form.published,
       }
@@ -135,6 +190,8 @@ export default function AdminBlogPage() {
 
       setMessage(editingId ? '文章已更新' : '文章已创建')
       setMessageType('success')
+      localStorage.removeItem(blogDraftKey)
+      setInitialFormSnapshot(JSON.stringify(form))
       setShowForm(false)
       fetchPosts()
     } catch (err) {
@@ -246,7 +303,6 @@ export default function AdminBlogPage() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               className="fixed inset-0 z-50 bg-black/80 flex items-start justify-center p-4 overflow-y-auto"
-              onClick={() => setShowForm(false)}
             >
               <motion.div
                 initial={{ opacity: 0, y: 20, scale: 0.95 }}
@@ -318,8 +374,21 @@ export default function AdminBlogPage() {
                         value={form.content}
                         onChange={(content) => setForm((current) => ({ ...current, content }))}
                         getToken={getToken}
+                        onSelectCover={(coverImage) => setForm((current) => ({ ...current, coverImage }))}
                       />
                     </div>
+
+                    {form.coverImage && (
+                      <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.025] p-3">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={form.coverImage} alt="文章封面" className="h-16 w-24 rounded-lg object-cover" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm text-white/70">文章封面</p>
+                          <p className="truncate text-xs text-white/30">已从相册选择，用于分享卡片和文章列表</p>
+                        </div>
+                        <button type="button" onClick={() => setForm((current) => ({ ...current, coverImage: '' }))} className="rounded-lg px-3 py-2 text-xs text-white/40 hover:bg-white/10 hover:text-white/70">移除</button>
+                      </div>
+                    )}
 
                     <label className="flex items-center gap-2 text-xs text-white/40">
                       <input
@@ -335,7 +404,7 @@ export default function AdminBlogPage() {
                   <div className="flex justify-end gap-3 border-t border-white/10 px-4 py-4 shrink-0 sm:px-6">
                     <button
                       type="button"
-                      onClick={() => setShowForm(false)}
+                      onClick={closeEditor}
                       className="px-5 py-2.5 text-sm rounded-lg bg-white/10 text-white/50 hover:bg-white/20 transition-colors"
                     >
                       取消

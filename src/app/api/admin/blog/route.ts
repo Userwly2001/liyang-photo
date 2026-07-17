@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json()
-    const { title, slug, content, excerpt, tags, published } = body
+    const { title, slug, content, excerpt, coverImage, tags, published } = body
 
     if (!title?.trim() || !slug?.trim() || !content?.trim()) {
       return NextResponse.json({ success: false, error: 'Title, slug and content are required' }, { status: 400 })
@@ -75,6 +75,7 @@ export async function POST(request: NextRequest) {
         slug: slug.trim(),
         content: content.trim(),
         excerpt: excerpt?.trim() || null,
+        coverImage: coverImage?.trim() || null,
         tags: Array.isArray(tags) ? tags : (tags ? tags.split(',').map((t: string) => t.trim()).filter(Boolean) : []),
         published: published ?? false,
       },

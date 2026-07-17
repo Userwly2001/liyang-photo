@@ -32,6 +32,7 @@ export async function PUT(
     if (body.slug?.trim()) data.slug = body.slug.trim()
     if (body.content?.trim()) data.content = body.content.trim()
     if (body.excerpt !== undefined) data.excerpt = body.excerpt?.trim() || null
+    if (body.coverImage !== undefined) data.coverImage = body.coverImage?.trim() || null
     if (body.tags !== undefined) {
       data.tags = Array.isArray(body.tags) ? body.tags : body.tags.split(',').map((t: string) => t.trim()).filter(Boolean)
     }
