@@ -15,6 +15,13 @@ www.leonwang.cc {
         header Cache-Control "public, max-age=31536000, immutable"
     }
 
+    # 词汇发音音频：直接由文件系统提供
+    handle_path /ielts-vocab/en-us/* {
+        root * /var/www/vocab-audio
+        file_server
+        header Cache-Control "public, max-age=31536000, immutable"
+    }
+
     # 其他请求代理到 Next.js
     reverse_proxy app:3000
 

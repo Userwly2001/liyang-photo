@@ -1,4 +1,6 @@
 import { createHash, randomUUID } from 'crypto'
+import { existsSync } from 'fs'
+import { join } from 'path'
 import COS from 'cos-nodejs-sdk-v5'
 import { NextRequest, NextResponse } from 'next/server'
 import { rateLimit } from '@/lib/rate-limit'
@@ -66,6 +68,40 @@ export async function GET(request: NextRequest) {
   if (!ipLimit.allowed) return rateLimitResponse(ipLimit.resetAt)
 
   try {
+    // 同源静态音频优先：文件由站点自身提供，不依赖外部对象存储
+    const localUrl = `/${key}`
+    const localPath = join(process.cwd(), 'public', key)
+    if (existsSync(localPath)) {
+      await recordSiteEvent('vocab_audio_local').catch(() => {})
+
+      const localResponse = NextResponse.json(
+        {
+          success: true,
+          data: { url: localUrl, expiresIn: SIGNED_URL_EXPIRES_SECONDS },
+        },
+        {
+          headers: {
+            'Cache-Control': 'private, no-store',
+            'X-RateLimit-Remaining': String(
+              Math.min(clientLimit.remaining, ipLimit.remaining)
+            ),
+          },
+        }
+      )
+
+      if (!request.cookies.get(CLIENT_COOKIE)) {
+        localResponse.cookies.set(CLIENT_COOKIE, clientId, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+          path: '/',
+          maxAge: 60 * 60 * 24 * 365,
+        })
+      }
+
+      return localResponse
+    }
+
     const cos = new COS({
       SecretId: getRequiredEnv('TENCENT_COS_SECRET_ID'),
       SecretKey: getRequiredEnv('TENCENT_COS_SECRET_KEY'),

@@ -41,6 +41,7 @@ services:
     #   - "3000:3000"
     volumes:
       - uploads:/app/public/uploads
+      - ./audio/en-us:/app/public/ielts-vocab/en-us:ro
     networks:
       - app_network
 
@@ -55,6 +56,7 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - uploads:/var/www/uploads:ro
+      - ./audio/en-us:/var/www/vocab-audio:ro
     networks:
       - app_network
 
