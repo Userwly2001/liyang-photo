@@ -838,9 +838,11 @@
         wordAudio.pause();
         wordAudio.currentTime = 0;
       }
+      try{ window.speechSynthesis.cancel(); }catch(e){}
       wordAudio = new Audio(audioUrl);
       wordAudio.preload = "auto";
-      statusEl.textContent = "🔊";
+      wordAudio.playbackRate = 1;
+      if(statusEl) statusEl.textContent = "🔊";
       wordAudio.onended = () => { statusEl.textContent = ""; };
       wordAudio.onerror = () => { statusEl.textContent = "⚠️"; };
       await wordAudio.play();
@@ -850,17 +852,61 @@
       return false;
     }
   }
+  // 系统自带语音里混有 Albert、Bells 等搞怪音色，按名称排除，避免朗读失真
+  const VOCAB_NOVELTY_VOICES = ['albert','bad news','bahh','bells','boing','bubbles','cellos','good news','jester','organ','superstar','trinoids','whisper','wobble','zarvox','fred','junior','ralph','kathy','grandma','grandpa','rocko','shelley','flo','eddy','reed','sandy'];
+  const VOCAB_PREFERRED_VOICES = ['samantha','google us english','microsoft aria','microsoft jenny','microsoft guy','google uk english female','karen','moira','daniel','alex','ava','allison','susan','tom'];
+  let vocabVoice = null;
+  let vocabVoicesReady = null;
+  function isUsableEnglishVoice(v){
+    const name = (v.name||'').toLowerCase();
+    const lang = (v.lang||'').toLowerCase();
+    if(!lang.startsWith('en')) return false;
+    return !VOCAB_NOVELTY_VOICES.some(n=>name.startsWith(n));
+  }
+  function pickEnglishVoice(voices){
+    const english = voices.filter(isUsableEnglishVoice);
+    if(!english.length) return null;
+    for(const want of VOCAB_PREFERRED_VOICES){
+      const hit = english.find(v=>(v.name||'').toLowerCase().includes(want));
+      if(hit) return hit;
+    }
+    return english.find(v=>(v.lang||'').toLowerCase()==='en-us') || english.find(v=>(v.lang||'').toLowerCase()==='en-gb') || english[0];
+  }
+  function loadVoices(){
+    if(!('speechSynthesis' in window)) return Promise.resolve([]);
+    const existing = window.speechSynthesis.getVoices();
+    if(existing.length) return Promise.resolve(existing);
+    return new Promise(resolve=>{
+      let done = false;
+      const finish = ()=>{ if(done) return; done = true; resolve(window.speechSynthesis.getVoices()); };
+      try{ window.speechSynthesis.addEventListener('voiceschanged', finish, {once:true}); }catch(e){}
+      setTimeout(finish, 1500);
+    });
+  }
+  vocabVoicesReady = loadVoices().then(list=>{
+    vocabVoice = pickEnglishVoice(list);
+    return vocabVoice;
+  });
   async function speakWithBrowser(word){
     if(!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return false;
-    if(wordAudio) wordAudio.pause();
+    if(wordAudio){
+      wordAudio.pause();
+      wordAudio.currentTime = 0;
+    }
+    if(!vocabVoice){
+      try{ await vocabVoicesReady; }catch(e){}
+    }
     window.speechSynthesis.cancel();
-    window.speechSynthesis.resume();
-    const voices = window.speechSynthesis.getVoices();
+    // Chrome 在 cancel 后立即 speak 会吞掉开头音节，留出一帧间隔
+    await new Promise(r=>setTimeout(r, 60));
     return new Promise(resolve=>{
       let settled = false;
-      const u = new SpeechSynthesisUtterance(word); u.lang='en-US'; u.rate=0.9; u.volume=1;
-      const pref = voices.find(v=>v.lang==='en-US')||voices.find(v=>v.lang.startsWith('en'));
-      if(pref) u.voice=pref;
+      const u = new SpeechSynthesisUtterance(word);
+      u.lang = vocabVoice?.lang || 'en-US';
+      u.rate = 1;
+      u.pitch = 1;
+      u.volume = 1;
+      if(vocabVoice) u.voice = vocabVoice;
       const statusEl = document.getElementById('speechStatus');
       const done = (ok)=>{
         if(settled) return;
@@ -870,12 +916,12 @@
       };
       const timer = setTimeout(()=>{
         try{ window.speechSynthesis.cancel(); }catch(e){}
-        statusEl.textContent='';
+        if(statusEl) statusEl.textContent='';
         done(false);
-      }, 1200);
-      u.onstart = ()=>{ statusEl.textContent='🔊'; done(true); };
-      u.onend = ()=>{ statusEl.textContent=''; };
-      u.onerror = ()=>{ statusEl.textContent='⚠️'; done(false); };
+      }, 2500);
+      u.onstart = ()=>{ if(statusEl) statusEl.textContent='🔊'; done(true); };
+      u.onend = ()=>{ if(statusEl) statusEl.textContent=''; };
+      u.onerror = ()=>{ if(statusEl) statusEl.textContent='⚠️'; done(false); };
       try{ window.speechSynthesis.speak(u); }catch(e){ done(false); }
     });
   }
