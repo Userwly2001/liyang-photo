@@ -5,8 +5,8 @@ import { fileURLToPath } from 'url';
 
 const rootDir = dirname(fileURLToPath(import.meta.url));
 
-// Load .env.local
-for (const line of readFileSync(join(rootDir, '..', '.env.local'), 'utf8').split('\n')) {
+// Load .env
+for (const line of readFileSync(join(rootDir, '..', '.env'), 'utf8').split('\n')) {
   const t = line.trim();
   if (!t || t.startsWith('#')) continue;
   const idx = t.indexOf('=');

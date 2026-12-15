@@ -1,5 +1,7 @@
 'use client'
 
+import { PhotoUploadError, photoFilenameTitle, uploadPhotoFiles } from '@/lib/photo-upload'
+
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -118,6 +120,7 @@ export default function AdminPhotosPage() {
     setForm(emptyForm)
     setEditingId(null)
     setFiles([])
+    setMessage('')
     setShowForm(true)
   }
 
@@ -141,6 +144,7 @@ export default function AdminPhotosPage() {
     })
     setEditingId(photo.id)
     setFiles([])
+    setMessage('')
     setShowForm(true)
   }
 
@@ -193,7 +197,7 @@ export default function AdminPhotosPage() {
         files.forEach((selectedFile) => {
           formData.append('files', selectedFile)
         })
-        await uploadPhotos(formData, token)
+        await uploadPhotoFiles(formData, token, setUploadProgress)
         setMessage(files.length > 1 ? `${files.length} 张照片已上传` : '照片已上传')
       }
 
@@ -201,43 +205,21 @@ export default function AdminPhotosPage() {
       setShowForm(false)
       fetchPhotos()
     } catch (err) {
+      if (err instanceof PhotoUploadError && err.completed > 0) {
+        const remaining = files.slice(err.completed)
+        setFiles(remaining)
+        setForm(current => ({
+          ...current,
+          sortOrder: current.sortOrder + err.completed,
+          title: remaining.length === 1 ? photoFilenameTitle(remaining[0]) : current.title,
+        }))
+        void fetchPhotos()
+      }
       setMessage(err instanceof Error ? err.message : '操作失败')
       setMessageType('error')
     } finally {
       setSubmitting(false)
       setUploadProgress(0)
-    }
-  }
-
-  const uploadPhotos = (formData: FormData, token: string) => {
-    return new Promise<void>((resolve, reject) => {
-      const xhr = new XMLHttpRequest()
-      xhr.open('POST', '/api/admin/photos')
-      xhr.setRequestHeader('Authorization', `Bearer ${token}`)
-
-      xhr.upload.onprogress = (event) => {
-        if (!event.lengthComputable) return
-        setUploadProgress(Math.round((event.loaded / event.total) * 100))
-      }
-
-      xhr.onload = () => {
-        const data = xhr.responseText ? safeJsonParse(xhr.responseText) : null
-        if (xhr.status >= 200 && xhr.status < 300) {
-          resolve()
-        } else {
-          reject(new Error(data?.error || 'Upload failed'))
-        }
-      }
-      xhr.onerror = () => reject(new Error('Upload failed'))
-      xhr.send(formData)
-    })
-  }
-
-  const safeJsonParse = (value: string) => {
-    try {
-      return JSON.parse(value) as { error?: string }
-    } catch {
-      return null
     }
   }
 
@@ -562,7 +544,7 @@ export default function AdminPhotosPage() {
                   {/* File input (only for new photos) */}
                   {!editingId && (
                     <div>
-                      <label className="text-xs text-white/40 block mb-1">图片文件 *（最多 30 张，同批进入同一分类与作品组）</label>
+                      <label className="text-xs text-white/40 block mb-1">图片文件 *（最多 30 张，每张不超过 20 MiB，逐张上传到同一分类与作品组）</label>
                       <div
                         onClick={() => fileInputRef.current?.click()}
                         className="border-2 border-dashed border-white/10 rounded-lg p-4 text-center cursor-pointer hover:border-white/20 transition-colors"
@@ -766,6 +748,10 @@ export default function AdminPhotosPage() {
                       已发布
                     </label>
                   </div>
+
+                  {message && messageType === 'error' && (
+                    <p role="alert" className="rounded-lg bg-danger/10 p-3 text-sm leading-6 text-danger">{message}</p>
+                  )}
 
                   {submitting && uploadProgress > 0 && (
                     <div className="overflow-hidden rounded-full bg-white/10">

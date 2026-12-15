@@ -3,7 +3,7 @@ import { readFileSync, existsSync, writeFileSync } from 'fs'
 import { basename, join } from 'path'
 import { loadEnvFile } from 'process'
 
-loadEnvFile(join(import.meta.dirname, '..', '.env.local'))
+loadEnvFile(join(import.meta.dirname, '..', '.env'))
 
 function requireEnv(name: string): string {
   const v = process.env[name]

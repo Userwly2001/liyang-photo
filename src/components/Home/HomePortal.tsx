@@ -1,17 +1,25 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { motion } from 'framer-motion'
 import { useLanguage } from '@/i18n/useLanguage'
 import { LanguageSwitcher } from '@/i18n/LanguageSwitcher'
+import { longDate } from '@/i18n/formatDate'
 import PublicSecurityRecord from '@/components/Layout/PublicSecurityRecord'
+import ArchiveImage from '@/components/Gallery/ArchiveImage'
+import type { PhotoGroupType } from '@/types'
+import './home.css'
 
 interface PortalPhoto {
   imageUrl: string
   title: string
 }
-
+interface HomePost {
+  id: string
+  title: string
+  slug: string
+  excerpt?: string
+  createdAt: string
+}
 interface HomePortalProps {
   name: string
   title: string
@@ -22,6 +30,8 @@ interface HomePortalProps {
   journalPhoto?: PortalPhoto
   photoCount: number
   postCount: number
+  groups: PhotoGroupType[]
+  posts: HomePost[]
 }
 
 export default function HomePortal({
@@ -34,297 +44,301 @@ export default function HomePortal({
   journalPhoto,
   photoCount,
   postCount,
+  groups,
+  posts,
 }: HomePortalProps) {
-  const introRef = useRef<HTMLElement>(null)
-  const portalRef = useRef<HTMLElement>(null)
-  const { t } = useLanguage()
-  const year = new Date().getFullYear()
-  const [scrollProgress, setScrollProgress] = useState(0)
-
-  useEffect(() => {
-    const intro = introRef.current
-    if (!intro) return
-
-    const onPointerMove = (event: PointerEvent) => {
-      intro.style.setProperty('--pointer-x', `${event.clientX}px`)
-      intro.style.setProperty('--pointer-y', `${event.clientY}px`)
-    }
-
-    const onScroll = () => {
-      const heroHeight = window.innerHeight
-      const scrolled = window.scrollY
-      const progress = Math.min(scrolled / (heroHeight * 0.8), 1)
-      setScrollProgress(progress)
-    }
-
-    window.addEventListener('pointermove', onPointerMove, { passive: true })
-    window.addEventListener('scroll', onScroll, { passive: true })
-    onScroll()
-    return () => {
-      window.removeEventListener('pointermove', onPointerMove)
-      window.removeEventListener('scroll', onScroll)
-    }
-  }, [])
-
-  const enter = () => {
-    portalRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }
-
-  const heroTitle = heroPhoto?.title || t.home.portal.coverTitle
+  const { t, lang } = useLanguage()
+  const zh = lang === 'zh'
   const displayName = name || t.about.nameFallback
-  const displayTitle = title || t.home.portal.titleFallback
-  const displayBio = bio || t.home.portal.bioFallback
-  const displayLocation = location || t.home.hero.topRight
+  const year = new Date().getFullYear()
+  const nav = [
+    { href: '/', label: t.header.home },
+    { href: '/gallery', label: t.header.gallery },
+    { href: '/blog', label: t.header.blog },
+    { href: '/ielts-vocab/index.html', label: zh ? '雅思刷词' : 'Vocabulary' },
+    {
+      href: '/ielts-listening/index.html',
+      label: zh ? '雅思听力' : 'Listening',
+    },
+    { href: '/guestbook', label: t.header.guestbook },
+    { href: '/about', label: t.header.about },
+  ]
+  const galleryLabel = zh ? '浏览摄影作品' : 'Explore photography'
+  const journalLabel = zh ? '阅读随笔' : 'Read the journal'
 
   return (
-    <div className="home-portal bg-background">
-      <section
-        ref={introRef}
-        className="home-portal-intro relative flex h-[100svh] overflow-hidden"
-      >
-        <div className="absolute inset-0 bg-black">
-          {heroPhoto && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={heroPhoto.imageUrl}
-              alt={heroTitle}
-              className="h-full w-full object-cover"
-            />
-          )}
-          <div className="home-portal-light absolute inset-0" />
-        </div>
-
-        <div className="relative z-10 mx-auto flex h-full w-full max-w-[1480px] flex-col justify-between px-5 py-6 sm:px-8 sm:py-8 lg:px-12">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 1 }}
-            className="flex items-start justify-between gap-5"
+    <div className="editorial home-editorial">
+      <div className="archive-container">
+        <header className="home-masthead">
+          <Link className="home-brand" href="/" aria-label={t.header.brand}>
+            LEON<span>PHOTO</span>
+          </Link>
+          <nav
+            className="home-nav"
+            aria-label={zh ? '网站导航' : 'Site navigation'}
           >
-            <span className="flex flex-col">
-              <span
-                className="text-xl font-semibold uppercase text-foreground sm:text-2xl"
-                style={{ textShadow: '0 2px 16px rgba(0,0,0,0.75)' }}
-              >
-                {t.home.hero.topLeft}
-              </span>
-              <span
-                className="mt-1.5 text-[9px] uppercase tracking-[0.18em] text-accent/85 sm:text-[10px]"
-                style={{ textShadow: '0 1px 8px rgba(0,0,0,0.8)' }}
-              >
-                {t.home.hero.identity}
-              </span>
-            </span>
-            <span className="flex items-center gap-2 text-[9px] uppercase tracking-[0.12em] text-foreground/72 sm:gap-5 sm:text-xs sm:tracking-[0.18em]">
-              <span className="hidden sm:inline">{displayLocation}</span>
-              <a href="/ielts-vocab/index.html" className="shrink-0 whitespace-nowrap border-b border-accent/45 pb-1 transition-colors hover:border-accent hover:text-accent">
-                <span className="sm:hidden">刷词</span>
-                <span className="hidden sm:inline">雅思刷词</span>
-              </a>
-              <a href="/ielts-listening/index.html" className="shrink-0 whitespace-nowrap border-b border-accent/45 pb-1 transition-colors hover:border-accent hover:text-accent">
-                <span className="sm:hidden">听力</span>
-                <span className="hidden sm:inline">雅思听力</span>
-              </a>
-              <Link href="/about" className="shrink-0 whitespace-nowrap border-b border-accent/45 pb-1 transition-colors hover:border-accent hover:text-accent">
-                {t.home.hero.about}
-              </Link>
-              <LanguageSwitcher />
-            </span>
-          </motion.div>
+            {nav.map((item) =>
+              item.href.endsWith('.html') ? (
+                <a href={item.href} key={item.href}>
+                  {item.label}
+                </a>
+              ) : (
+                <Link
+                  href={item.href}
+                  key={item.href}
+                  aria-current={item.href === '/' ? 'page' : undefined}
+                >
+                  {item.label}
+                </Link>
+              )
+            )}
+          </nav>
+          <div className="home-language">
+            <LanguageSwitcher />
+          </div>
+        </header>
 
-          <div className="pb-[2svh] pt-12 sm:pt-16">
-            <motion.p
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.15 }}
-              className="mb-6 text-[10px] uppercase tracking-[0.38em] text-accent/78 sm:text-xs"
-            >
-              {t.home.hero.archiveLabel.replace('{year}', String(year))}
-            </motion.p>
-            <h1
-              className="max-w-5xl text-5xl font-semibold leading-[0.92] sm:text-7xl md:text-8xl lg:text-[7.8rem]"
-              style={{ textShadow: '0 2px 40px rgba(0,0,0,0.7), 0 1px 4px rgba(0,0,0,0.5)' }}
-            >
-              <motion.span
-                initial={{ opacity: 0, y: 34 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.9, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                className="block text-foreground"
-              >
-                {t.home.hero.line1}
-              </motion.span>
-              <motion.span
-                initial={{ opacity: 0, y: 34 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.9, delay: 0.46, ease: [0.16, 1, 0.3, 1] }}
-                className="block text-accent"
-              >
-                {t.home.hero.line2}
-              </motion.span>
+        <section
+          className={`home-intro ${heroPhoto ? '' : 'home-intro-text'}`}
+          aria-labelledby="home-title"
+        >
+          <div className="home-intro-copy">
+            <p className="archive-kicker">
+              {displayName} /{' '}
+              {zh ? '影像与生活札记' : 'Photography & personal notes'}
+            </p>
+            <h1 id="home-title">
+              Where light
+              <br />
+              <em>meets words.</em>
             </h1>
-            <p
-              className="mt-7 max-w-[20rem] text-base leading-8 text-foreground/88 sm:max-w-xl sm:text-lg sm:leading-9"
-              style={{ textShadow: '0 1px 8px rgba(0,0,0,0.6)' }}
-            >
-              {t.home.hero.subtitle}
+            <p className="home-intro-description">{t.home.hero.subtitle}</p>
+            <div className="home-actions">
+              <Link href="/gallery" className="home-action home-action-primary">
+                {galleryLabel}
+                <span aria-hidden="true">→</span>
+              </Link>
+              <Link href="/blog" className="home-action">
+                {journalLabel}
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+            <p className="home-identity">
+              {[title || t.home.portal.titleFallback, location]
+                .filter(Boolean)
+                .join(' · ')}
             </p>
           </div>
-
-          <button
-            type="button"
-            onClick={enter}
-            aria-label={t.home.hero.enterAriaLabel}
-            className="home-scroll-cue absolute bottom-7 right-5 flex items-end gap-4 sm:bottom-10 sm:right-8 sm:gap-5 lg:right-12"
-          >
-            <span className="flex flex-col items-end gap-1.5 pb-1 text-right">
-              <span className="text-[10px] uppercase tracking-[0.36em] text-accent">
-                Scroll
-              </span>
-              <span className="text-[10px] tracking-[0.18em] text-foreground/72 sm:text-xs">
-                {t.home.hero.enter}
-              </span>
-            </span>
-
-            <span className="home-scroll-orbit relative flex h-16 w-16 items-center justify-center rounded-full border border-accent/60 bg-background/42 backdrop-blur-md sm:h-[4.5rem] sm:w-[4.5rem]">
-              <span className="home-scroll-orbit-inner absolute inset-[7px] rounded-full border border-accent/20" />
-              <span className="home-scroll-arrow text-lg text-accent">↓</span>
-            </span>
-
-            <span className="relative hidden h-28 w-px overflow-visible bg-accent/18 sm:flex">
-              <span
-                className="absolute left-0 top-0 w-full bg-accent transition-[height] duration-75 ease-linear"
-                style={{
-                  height: `${Math.max(scrollProgress * 100, 18)}%`,
-                  boxShadow: '0 0 10px rgba(212,168,75,0.65)',
-                }}
-              />
-              <span
-                className="home-scroll-dot absolute left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-accent transition-[top] duration-75 ease-linear"
-                style={{
-                  top: `${Math.max(scrollProgress * 100, 18)}%`,
-                }}
-              />
-            </span>
-          </button>
-        </div>
-      </section>
-
-      <section
-        id="portal"
-        ref={portalRef}
-        className="relative min-h-[100svh] px-5 pb-8 pt-8 sm:px-8 lg:px-12"
-      >
-        <div className="mx-auto flex min-h-[calc(100svh-4rem)] max-w-[1480px] flex-col">
-          <div className="flex items-start justify-between gap-8 border-b border-accent/15 pb-7">
-            <div>
-              <p className="mb-3 text-[10px] uppercase tracking-[0.32em] text-accent/62">
-                {t.home.portal.brandLabel}
-              </p>
-              <h2 className="text-3xl font-semibold sm:text-5xl">{displayName}</h2>
-            </div>
-            <div className="max-w-sm text-right">
-              <p className="text-sm text-foreground/52">{displayTitle}</p>
-              <p className="mt-2 hidden text-xs leading-6 text-foreground/32 sm:block">
-                {displayBio}
-              </p>
-            </div>
-          </div>
-
-          <div className="grid flex-1 gap-3 py-5 md:grid-cols-[1.35fr_1fr]">
-            <PortalLink
-              href="/gallery"
-              label={t.home.portal.galleryLabel}
-              english={t.home.portal.galleryEnglish}
-              detail={`${photoCount} 张影像 · 人像 / 风景 / 美食`}
-              photo={galleryPhoto || heroPhoto}
-              index="01"
-            />
-            <PortalLink
-              href="/blog"
-              label={t.home.portal.blogLabel}
-              english={t.home.portal.blogEnglish}
-              detail={`${postCount} 篇随笔 · 生活 / 成长 / 摄影`}
-              photo={journalPhoto || heroPhoto}
-              index="02"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-accent/15 pt-5 text-[10px] tracking-[0.12em] text-foreground/32">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              <span className="uppercase tracking-[0.24em]">© {year} Leon Wang</span>
-              <PublicSecurityRecord className="tracking-normal" />
-            </div>
-            <nav className="flex gap-5 sm:gap-7">
-              <Link href="/about" className="transition-colors hover:text-foreground/75">
-                {t.home.portal.aboutNav}
+          {heroPhoto && (
+            <figure className="home-intro-photo">
+              <Link
+                href="/gallery"
+                className="home-image-link"
+                aria-label={galleryLabel}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={heroPhoto.imageUrl}
+                  alt={heroPhoto.title || t.home.portal.coverTitle}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                />
               </Link>
-              <Link href="/guestbook" className="transition-colors hover:text-foreground/75">
-                {t.home.portal.guestbookNav}
-              </Link>
-              <Link href="/admin" className="transition-colors hover:text-foreground/75">
-                {t.home.portal.adminNav}
-              </Link>
-              <LanguageSwitcher />
-            </nav>
-          </div>
-        </div>
-      </section>
-    </div>
-  )
-}
+              <figcaption>
+                <span>{zh ? '影像选页' : 'A frame from the archive'}</span>
+                <Link href="/gallery">{galleryLabel} →</Link>
+              </figcaption>
+            </figure>
+          )}
+        </section>
 
-function PortalLink({
-  href,
-  label,
-  english,
-  detail,
-  photo,
-  index,
-}: {
-  href: string
-  label: string
-  english: string
-  detail: string
-  photo?: PortalPhoto
-  index: string
-}) {
-  return (
-    <Link
-      href={href}
-      className="group relative min-h-[34svh] overflow-hidden rounded-sm border border-accent/20 bg-black md:min-h-0"
-    >
-      {photo && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={photo.imageUrl}
-          alt={photo.title}
-          className="absolute inset-0 h-full w-full object-cover transition-all duration-1000 group-hover:scale-[1.025]"
-        />
-      )}
-      <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(0,0,0,0.5),transparent_50%)]" />
-      <div className="absolute inset-0 flex flex-col justify-between p-5 sm:p-7">
-        <div
-          className="flex items-center justify-between text-[10px] uppercase tracking-[0.28em] text-foreground/60"
-          style={{ textShadow: '0 1px 4px rgba(0,0,0,0.6)' }}
+        <section
+          className="home-section"
+          id="portal"
+          aria-labelledby="home-gallery-title"
         >
-          <span>{index}</span>
-          <span>{english}</span>
-        </div>
-        <div>
-          <div className="mb-4 flex items-end justify-between gap-4">
-            <h3
-              className="text-4xl font-semibold sm:text-6xl lg:text-7xl"
-              style={{ textShadow: '0 2px 24px rgba(0,0,0,0.8), 0 1px 4px rgba(0,0,0,0.5)' }}
-            >
-              {label}
-            </h3>
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/5 backdrop-blur-md text-lg transition-all duration-500 group-hover:border-accent group-hover:bg-accent group-hover:text-black">
-              ↗
-            </span>
+          <div className="home-section-heading">
+            <div>
+              <p className="archive-kicker">01 / PHOTOGRAPHY</p>
+              <h2 id="home-gallery-title">{zh ? '摄影作品' : 'Photography'}</h2>
+              <p className="home-section-description">
+                {photoCount}{' '}
+                {zh
+                  ? '张公开照片，记录光影与生活。'
+                  : 'published photographs. Moments held in light.'}
+              </p>
+            </div>
+            <Link className="home-section-link" href="/gallery">
+              {zh ? '查看全部摄影作品' : 'View the archive'} →
+            </Link>
           </div>
-          <p className="border-t border-accent/30 pt-4 text-xs text-foreground/62">{detail}</p>
-        </div>
+          <div
+            className={`home-gallery-layout ${galleryPhoto ? '' : 'home-gallery-text'}`}
+          >
+            {galleryPhoto && (
+              <Link
+                href="/gallery"
+                className="home-gallery-cover home-image-link"
+                aria-label={galleryLabel}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={galleryPhoto.imageUrl}
+                  alt={galleryPhoto.title || t.home.portal.galleryLabel}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span className="home-image-caption">
+                  {zh ? '进入摄影档案' : 'Enter the photographic archive'}
+                  <span aria-hidden="true">→</span>
+                </span>
+              </Link>
+            )}
+            <div className="home-stories">
+              <p className="home-list-label">
+                {zh ? '摄影专题' : 'Photo stories'}
+              </p>
+              {groups.length ? (
+                groups.map((group) => (
+                  <Link
+                    key={group.id}
+                    href={`/gallery/group/${group.id}`}
+                    className="home-story"
+                    aria-label={`${zh ? '查看专题' : 'View story'}：${group.title}`}
+                  >
+                    {group.coverImage && (
+                      <div className="home-story-image">
+                        <ArchiveImage
+                          src={group.coverImage}
+                          thumbnail={group.coverThumbnail}
+                          width={group.coverWidth}
+                          height={group.coverHeight}
+                          alt={group.title}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </div>
+                    )}
+                    <div>
+                      <h3>{group.title}</h3>
+                      <p>
+                        {[
+                          group.location,
+                          `${group.photoCount} ${zh ? '张照片' : 'photographs'}`,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </p>
+                      <span className="home-text-link">
+                        {zh ? '查看专题' : 'View story'} →
+                      </span>
+                    </div>
+                  </Link>
+                ))
+              ) : (
+                <p className="home-empty">{t.gallery.noGroups}</p>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <section className="home-section" aria-labelledby="home-journal-title">
+          <div className="home-section-heading">
+            <div>
+              <p className="archive-kicker">02 / JOURNAL</p>
+              <h2 id="home-journal-title">
+                {zh ? '最新随笔' : 'Latest journal'}
+              </h2>
+              <p className="home-section-description">
+                {postCount}{' '}
+                {zh
+                  ? '篇随笔，记录影像之外的生活。'
+                  : 'entries. Life beyond the frame.'}
+              </p>
+            </div>
+            <Link className="home-section-link" href="/blog">
+              {zh ? '查看全部随笔' : 'View all entries'} →
+            </Link>
+          </div>
+          <div
+            className={`home-journal-layout ${journalPhoto ? '' : 'home-journal-text'}`}
+          >
+            {journalPhoto && (
+              <Link
+                href="/blog"
+                className="home-journal-cover home-image-link"
+                aria-label={journalLabel}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={journalPhoto.imageUrl}
+                  alt={journalPhoto.title || t.home.portal.blogLabel}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span className="home-image-caption">
+                  {zh ? '生活的另一种记录' : 'Another way to remember'}
+                  <span aria-hidden="true">→</span>
+                </span>
+              </Link>
+            )}
+            <div className="home-posts">
+              {posts.length ? (
+                posts.map((post) => (
+                  <Link
+                    key={post.id}
+                    href={`/blog/${post.slug}`}
+                    className="home-post"
+                    aria-label={`${zh ? '阅读全文' : 'Read article'}：${post.title}`}
+                  >
+                    <time dateTime={post.createdAt}>
+                      {longDate(post.createdAt, lang)}
+                    </time>
+                    <h3>{post.title}</h3>
+                    {post.excerpt && <p>{post.excerpt}</p>}
+                    <span className="home-text-link">
+                      {zh ? '阅读全文' : 'Read article'} →
+                    </span>
+                  </Link>
+                ))
+              ) : (
+                <p className="home-empty">{t.blog.noPostsHint}</p>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <section
+          className="home-about home-section"
+          aria-labelledby="home-about-title"
+        >
+          <div>
+            <p className="archive-kicker">03 / ABOUT</p>
+            <h2 id="home-about-title">{displayName}</h2>
+          </div>
+          <div>
+            <p>{bio || t.home.portal.bioFallback}</p>
+            <Link className="home-section-link" href="/about">
+              {zh ? '关于我' : 'About me'} →
+            </Link>
+          </div>
+        </section>
+        <footer className="home-footer">
+          <div>
+            <p className="home-signature">Where light meets words.</p>
+            <p>{t.footer.copyright.replace('{year}', String(year))}</p>
+            <PublicSecurityRecord />
+          </div>
+          <nav aria-label={zh ? '页脚导航' : 'Footer navigation'}>
+            <Link href="/gallery">{t.header.gallery}</Link>
+            <Link href="/blog">{t.header.blog}</Link>
+            <Link href="/guestbook">{t.header.guestbook}</Link>
+            <Link href="/about">{t.header.about}</Link>
+            <Link href="/admin">{t.home.portal.adminNav}</Link>
+          </nav>
+        </footer>
       </div>
-    </Link>
+    </div>
   )
 }

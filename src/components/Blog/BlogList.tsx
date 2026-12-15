@@ -1,96 +1,112 @@
 'use client'
 
 import Link from 'next/link'
-import AnimatedSection from '@/components/ui/AnimatedSection'
-import { getPostCategory } from '@/lib/blog-categories'
+import { getTranslatedCategories } from '@/lib/blog-categories'
 import { useLanguage } from '@/i18n/useLanguage'
 import { longDate } from '@/i18n/formatDate'
 import type { Language } from '@/i18n/settings'
 import type { BlogPostType } from '@/types'
 
+export type JournalSummary = Pick<
+  BlogPostType,
+  'id' | 'slug' | 'title' | 'excerpt' | 'coverImage' | 'tags' | 'createdAt'
+>
+
 interface BlogListProps {
-  posts: BlogPostType[]
+  posts: JournalSummary[]
   activeCategoryLabel?: string
   lang?: Language
 }
 
-export default function BlogList({ posts, activeCategoryLabel, lang: langProp }: BlogListProps) {
+export default function BlogList({
+  posts,
+  activeCategoryLabel,
+  lang: langProp,
+}: BlogListProps) {
   const { t, lang: ctxLang } = useLanguage()
   const lang = langProp || ctxLang
-  const categoryLabel = activeCategoryLabel || t.blog.allLabel
-
-  if (!posts.length) {
+  const categories = getTranslatedCategories(t)
+  if (!posts.length)
     return (
-      <div className="flex flex-col items-center justify-center py-32 text-center">
-        <p className="text-foreground/32 text-sm">
-          {t.blog.noPosts.replace('{category}', categoryLabel)}
+      <div className="archive-empty">
+        <p>
+          {t.blog.noPosts.replace(
+            '{category}',
+            activeCategoryLabel || t.blog.allLabel
+          )}
         </p>
-        <p className="text-foreground/14 text-xs mt-2">{t.blog.noPostsHint}</p>
+        <p className="mt-3 text-xs">{t.blog.noPostsHint}</p>
       </div>
     )
-  }
 
+  const entry = (post: JournalSummary, lead = false) => {
+    const category = categories.find(
+      (item) =>
+        item.slug !== 'all' && item.tags.some((tag) => post.tags.includes(tag))
+    )
+    const label = category?.label || t.blog.pageTitle
+    return (
+      <Link
+        href={`/blog/${post.slug}`}
+        aria-label={`${lang === 'zh' ? '阅读全文' : 'Read article'}：${post.title}`}
+        key={post.id}
+        className={`journal-entry ${lead ? `journal-feature ${post.coverImage ? '' : 'journal-feature-text'}` : post.coverImage ? '' : 'journal-text-entry'}`}
+      >
+        {post.coverImage && (
+          <div className="journal-cover">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={post.coverImage}
+              alt={post.title}
+              loading={lead ? 'eager' : 'lazy'}
+              fetchPriority={lead ? 'high' : 'auto'}
+              decoding="async"
+            />
+          </div>
+        )}
+        <div className="journal-entry-body">
+          <div className="journal-meta">
+            <span>{label}</span>
+            <time dateTime={post.createdAt}>
+              {longDate(post.createdAt, lang)}
+            </time>
+          </div>
+          <h3>{post.title}</h3>
+          {post.excerpt && <p className="journal-excerpt">{post.excerpt}</p>}
+          <span className="journal-read">
+            {lang === 'zh' ? '阅读全文' : 'Read article'}
+            <span aria-hidden="true">→</span>
+          </span>
+        </div>
+      </Link>
+    )
+  }
   return (
-    <div className="space-y-16">
-      {posts.map((post, i) => (
-        <AnimatedSection key={post.id} delay={i * 0.1}>
-          <Link href={`/blog/${post.slug}`}>
-            <article className="group border-b border-accent/10 pb-8">
-              <div className="flex flex-col sm:flex-row gap-6">
-                {post.coverImage && (
-                  <div className="sm:w-48 h-32 rounded-sm overflow-hidden bg-surface flex-shrink-0 ring-1 ring-accent/10">
-                    <div
-                      className="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-700"
-                      style={{ backgroundImage: `url(${post.coverImage})` }}
-                    />
-                  </div>
-                )}
-                <div className="flex-1">
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-foreground/24 mb-3">
-                    <span className="text-accent/60">{getPostCategory(post).label}</span>
-                    <span>·</span>
-                    <time dateTime={post.createdAt}>
-                      {longDate(post.createdAt, lang)}
-                    </time>
-                    {post.tags.length > 0 && (
-                      <>
-                        <span>·</span>
-                        <span>{post.tags[0]}</span>
-                      </>
-                    )}
-                  </div>
-                  <h2 className="text-xl sm:text-2xl font-semibold mb-2 text-foreground/86 group-hover:text-foreground transition-colors">
-                    {post.title}
-                  </h2>
-                  {post.excerpt && (
-                    <p className="text-sm text-foreground/34 leading-relaxed line-clamp-2">
-                      {post.excerpt}
-                    </p>
-                  )}
-                  {post.tags.length > 1 && (
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {post.tags.slice(0, 4).map((tag) => (
-                        <span
-                          key={tag}
-                          className="px-2.5 py-1 rounded-sm bg-foreground/[0.035] text-[11px] text-foreground/28"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  <div className="mt-4 flex items-center gap-1 text-xs uppercase tracking-[0.2em] text-accent/35 group-hover:text-accent/70 transition-colors">
-                    <span>{t.blog.readMore}</span>
-                    <span className="text-lg leading-none group-hover:translate-x-1 transition-transform">
-                      →
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </article>
-          </Link>
-        </AnimatedSection>
-      ))}
-    </div>
+    <>
+      <section aria-labelledby="journal-latest">
+        <div className="journal-section-heading">
+          <h2 id="journal-latest">
+            {lang === 'zh' ? '最新随笔' : 'Latest entry'}
+          </h2>
+          <p>
+            {activeCategoryLabel || t.blog.allLabel} · {posts.length}{' '}
+            {lang === 'zh' ? '篇文章' : 'articles'}
+          </p>
+        </div>
+        {entry(posts[0], true)}
+      </section>
+      {posts.length > 1 && (
+        <section aria-labelledby="journal-more">
+          <div className="journal-section-heading">
+            <h2 id="journal-more">
+              {lang === 'zh' ? '更多随笔' : 'More entries'}
+            </h2>
+          </div>
+          <div className="journal-grid">
+            {posts.slice(1).map((post) => entry(post))}
+          </div>
+        </section>
+      )}
+    </>
   )
 }

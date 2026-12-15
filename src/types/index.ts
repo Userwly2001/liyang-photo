@@ -30,6 +30,9 @@ export interface PhotoGroupType {
   category: string
   coverPhotoId?: string
   coverImage?: string
+  coverThumbnail?: string
+  coverWidth?: number
+  coverHeight?: number
   location?: string
   shotAt?: string
   sortOrder: number

@@ -2,7 +2,13 @@ import type { BlogPostType } from '@/types'
 import type { Dictionary } from '@/i18n/types'
 
 // Data-only category definitions (slugs and tags only, no UI labels)
-export const blogCategorySlugs = ['all', 'photo', 'life', 'city', 'work'] as const
+export const blogCategorySlugs = [
+  'all',
+  'photo',
+  'life',
+  'city',
+  'work',
+] as const
 
 export type BlogCategorySlug = (typeof blogCategorySlugs)[number]
 
@@ -38,25 +44,25 @@ export function getTranslatedCategories(t: Dictionary): BlogCategory[] {
       slug: 'photo',
       label: t.blog.categories.photo.label,
       description: t.blog.categories.photo.desc,
-      tags: blogCategoryData.find(c => c.slug === 'photo')!.tags,
+      tags: blogCategoryData.find((c) => c.slug === 'photo')!.tags,
     },
     {
       slug: 'life',
       label: t.blog.categories.life.label,
       description: t.blog.categories.life.desc,
-      tags: blogCategoryData.find(c => c.slug === 'life')!.tags,
+      tags: blogCategoryData.find((c) => c.slug === 'life')!.tags,
     },
     {
       slug: 'city',
       label: t.blog.categories.city.label,
       description: t.blog.categories.city.desc,
-      tags: blogCategoryData.find(c => c.slug === 'city')!.tags,
+      tags: blogCategoryData.find((c) => c.slug === 'city')!.tags,
     },
     {
       slug: 'work',
       label: t.blog.categories.work.label,
       description: t.blog.categories.work.desc,
-      tags: blogCategoryData.find(c => c.slug === 'work')!.tags,
+      tags: blogCategoryData.find((c) => c.slug === 'work')!.tags,
     },
   ]
 }
@@ -96,10 +102,16 @@ export const blogCategories = [
 ] as const
 
 export function getBlogCategory(slug?: string) {
-  return blogCategories.find((category) => category.slug === slug) ?? blogCategories[0]
+  return (
+    blogCategories.find((category) => category.slug === slug) ??
+    blogCategories[0]
+  )
 }
 
-export function getPostCategory(post: Pick<BlogPostType, 'tags'>): { label: string; slug: string } {
+export function getPostCategory(post: Pick<BlogPostType, 'tags'>): {
+  label: string
+  slug: string
+} {
   const category = blogCategories.find((category) => {
     if (category.slug === 'all') return false
     return category.tags.some((tag) => post.tags.includes(tag))
@@ -107,9 +119,14 @@ export function getPostCategory(post: Pick<BlogPostType, 'tags'>): { label: stri
   return category ?? blogCategories[1]
 }
 
-export function filterPostsByCategory(posts: BlogPostType[], categorySlug?: string) {
+export function filterPostsByCategory<T extends Pick<BlogPostType, 'tags'>>(
+  posts: T[],
+  categorySlug?: string
+) {
   const category = getBlogCategory(categorySlug)
   if (category.slug === 'all') return posts
 
-  return posts.filter((post) => category.tags.some((tag) => post.tags.includes(tag)))
+  return posts.filter((post) =>
+    category.tags.some((tag) => post.tags.includes(tag))
+  )
 }

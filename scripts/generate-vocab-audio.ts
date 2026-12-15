@@ -51,7 +51,7 @@ function loadEnvFile(path: string) {
 }
 
 loadEnvFile(join(rootDir, '.env'))
-loadEnvFile(join(rootDir, '.env.local'))
+loadEnvFile(join(rootDir, '.env'))
 
 function getArg(name: string) {
   const prefix = `--${name}=`

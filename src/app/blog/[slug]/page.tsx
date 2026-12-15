@@ -63,6 +63,8 @@ export default async function BlogPostPage({ params }: Props) {
       content={post.content}
       createdAt={post.createdAt.toISOString()}
       tags={post.tags}
+      coverImage={post.coverImage ?? undefined}
+      excerpt={post.excerpt ?? undefined}
       lang={lang}
     />
   )

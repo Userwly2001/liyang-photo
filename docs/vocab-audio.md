@@ -5,7 +5,7 @@ If an MP3 is missing or playback fails, the browser falls back to Web Speech API
 
 ### Environment
 
-Put these values in `.env.local` or export them in the shell:
+Put these values in `.env` or export them in the shell:
 
 ```bash
 TENCENT_TTS_SECRET_ID=your-secret-id

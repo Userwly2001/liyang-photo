@@ -1,7 +1,9 @@
 import { prisma } from '@/lib/prisma'
 import type { PhotoGroupType, PhotoType } from '@/types'
 
-export async function getPublishedPhotos(category?: string): Promise<PhotoType[]> {
+export async function getPublishedPhotos(
+  category?: string
+): Promise<PhotoType[]> {
   try {
     const photos = await prisma.photo.findMany({
       where: { published: true, ...(category ? { category } : {}) },
@@ -13,14 +15,24 @@ export async function getPublishedPhotos(category?: string): Promise<PhotoType[]
   }
 }
 
-export async function getPublishedGroups(category?: string): Promise<PhotoGroupType[]> {
+export async function getPublishedGroups(
+  category?: string,
+  options: { editorial?: boolean } = {}
+): Promise<PhotoGroupType[]> {
   try {
     const groups = await prisma.photoGroup.findMany({
       where: { published: true, ...(category ? { category } : {}) },
       include: {
         photos: {
           where: { published: true },
-          select: { id: true, imageUrl: true, thumbnailUrl: true, sortOrder: true },
+          select: {
+            id: true,
+            imageUrl: true,
+            thumbnailUrl: true,
+            width: true,
+            height: true,
+            sortOrder: true,
+          },
           orderBy: { sortOrder: 'asc' },
         },
       },
@@ -28,14 +40,21 @@ export async function getPublishedGroups(category?: string): Promise<PhotoGroupT
     })
 
     return groups.map((group) => {
-      const cover = group.photos.find((photo) => photo.id === group.coverPhotoId) || group.photos[0]
+      const cover =
+        group.photos.find((photo) => photo.id === group.coverPhotoId) ||
+        group.photos[0]
       return {
         id: group.id,
         title: group.title,
         description: group.description ?? undefined,
         category: group.category,
         coverPhotoId: group.coverPhotoId ?? undefined,
-        coverImage: cover?.thumbnailUrl || cover?.imageUrl,
+        coverImage: options.editorial
+          ? cover?.imageUrl
+          : cover?.thumbnailUrl || cover?.imageUrl,
+        coverThumbnail: cover?.thumbnailUrl ?? undefined,
+        coverWidth: cover?.width ?? undefined,
+        coverHeight: cover?.height ?? undefined,
         location: group.location ?? undefined,
         shotAt: group.shotAt?.toISOString(),
         sortOrder: group.sortOrder,

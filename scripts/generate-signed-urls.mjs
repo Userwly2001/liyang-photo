@@ -6,8 +6,8 @@ import { fileURLToPath } from 'url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = join(__dirname, '..');
 
-// Load .env.local
-const envLines = readFileSync(join(rootDir, '.env.local'), 'utf8').split('\n');
+// Load .env
+const envLines = readFileSync(join(rootDir, '.env'), 'utf8').split('\n');
 for (const line of envLines) {
   const t = line.trim();
   if (!t || t.startsWith('#')) continue;

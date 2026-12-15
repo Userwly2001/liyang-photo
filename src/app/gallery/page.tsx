@@ -1,9 +1,9 @@
 export const dynamic = 'force-dynamic'
 
-import GalleryPageContent from '@/components/Gallery/GalleryPageContent'
+import EditorialGallery from '@/components/Gallery/EditorialGallery'
+import { prisma } from '@/lib/prisma'
 import { getPublishedGroups, getPublishedPhotos } from '@/lib/gallery-data'
 import type { Metadata } from 'next'
-import { getDictionary } from '@/i18n/dictionaries'
 import { localizedMetadata } from '@/i18n/metadata'
 import { getRequestLanguage } from '@/i18n/server'
 
@@ -11,18 +11,24 @@ export async function generateMetadata(): Promise<Metadata> {
   return localizedMetadata(await getRequestLanguage(), 'gallery', '/gallery')
 }
 
-export default async function GalleryPage() {
-  const lang = await getRequestLanguage()
-  const t = getDictionary(lang)
-  const [photos, groups] = await Promise.all([getPublishedPhotos(), getPublishedGroups()])
-
+export default async function GalleryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string; photo?: string }>
+}) {
+  const query = await searchParams
+  const [groups, categories] = await Promise.all([
+    getPublishedGroups(undefined, { editorial: true }),
+    prisma.category.findMany({
+      orderBy: { sortOrder: 'asc' },
+      select: { slug: true, label: true },
+    }),
+  ])
+  const photos =
+    query.view === 'photos' || query.photo || groups.length === 0
+      ? await getPublishedPhotos()
+      : []
   return (
-    <GalleryPageContent
-      title={t.gallery.navAll === '全部' ? '相册' : 'Gallery'}
-      subtitle={lang === 'zh' ? '人像、风景、美食与城市片段，按下快门后留在这里。' : 'Portraits, landscapes, food, and city fragments — left here after pressing the shutter.'}
-      photos={photos}
-      groups={groups}
-      emptyMessage={lang === 'zh' ? '相册正在等待第一张照片' : 'Gallery is waiting for its first photo'}
-    />
+    <EditorialGallery photos={photos} groups={groups} categories={categories} />
   )
 }

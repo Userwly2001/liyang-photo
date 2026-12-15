@@ -1,0 +1,347 @@
+@import "./fonts.css";
+.editorial {
+  --color-foreground: #1c1c1c;
+  --color-background: #f7f6f2;
+  --color-surface: #eeede8;
+  --color-accent: #655b49;
+  background: #f7f6f2;
+  color: #1c1c1c;
+  min-height: 80vh;
+  padding: 150px 24px 64px;
+  overflow-wrap: anywhere;
+}
+.archive-container {
+  max-width: 1440px;
+  margin: auto;
+}
+.archive-kicker {
+  font-size: 11px;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  color: #73716b;
+  line-height: 1.8;
+}
+.archive-heading {
+  margin-bottom: 64px;
+}
+.archive-heading h1 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(60px, 8.5vw, 132px);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  margin: 22px 0;
+}
+.archive-heading > p:last-child {
+  color: #73716b;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+.archive-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 32px;
+  align-items: center;
+  border-bottom: 1px solid #d9d7d0;
+  padding-bottom: 18px;
+  margin-bottom: 48px;
+  font-size: 13px;
+}
+.archive-nav a {
+  padding-bottom: 6px;
+  color: #73716b;
+}
+.archive-nav a[aria-current] {
+  color: #1c1c1c;
+  border-bottom: 1px solid;
+}
+.archive-nav .archive-view {
+  margin-left: auto;
+}
+.archive-story {
+  display: block;
+  min-width: 0;
+}
+.archive-cover {
+  aspect-ratio: 4/5;
+  overflow: hidden;
+  background: #eeede8;
+  display: grid;
+  place-items: center;
+}
+.archive-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 400ms ease;
+}
+.archive-story:hover .archive-cover img {
+  transform: scale(1.025);
+}
+.archive-featured .archive-cover {
+  aspect-ratio: 16/9;
+}
+.archive-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 0 0;
+}
+.archive-caption h2 {
+  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-size: clamp(24px, 3vw, 42px);
+  font-weight: 400;
+  line-height: 1.5;
+  margin: 8px 0;
+}
+.archive-meta {
+  font-size: 12px;
+  color: #73716b;
+  line-height: 1.8;
+}
+.archive-arrow {
+  font-size: 30px;
+  font-weight: 300;
+}
+.archive-stories {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 88px 32px;
+  margin-top: 88px;
+}
+.archive-colophon {
+  border-top: 1px solid #d9d7d0;
+  margin-top: 96px;
+  padding-top: 24px;
+  font-family: Georgia, serif;
+  font-style: italic;
+  color: #73716b;
+}
+.archive-empty {
+  padding: 80px 0;
+  color: #73716b;
+}
+.story-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: center;
+  font-size: 12px;
+  margin-bottom: 64px;
+}
+.story-intro {
+  max-width: 920px;
+  margin-bottom: 48px;
+}
+.story-intro h1 {
+  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-size: clamp(36px, 6vw, 80px);
+  line-height: 1.3;
+  font-weight: 400;
+  margin: 20px 0 28px;
+}
+.story-description {
+  font-size: 16px;
+  line-height: 2;
+  white-space: pre-wrap;
+  margin: 24px 0;
+}
+.story-equipment {
+  font-size: 12px;
+  color: #73716b;
+  margin-top: 20px;
+}
+.story-navigation {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  border-top: 1px solid #d9d7d0;
+  margin-top: 72px;
+  padding-top: 28px;
+}
+.story-navigation .story-next {
+  grid-column: 2;
+  text-align: right;
+}
+.story-navigation span {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: #73716b;
+  margin-bottom: 10px;
+}
+.related-journal {
+  border-top: 1px solid #d9d7d0;
+  padding-top: 32px;
+  margin-top: 72px;
+}
+.related-journal h2 {
+  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-size: 28px;
+  margin: 24px 0 12px;
+}
+.related-journal p {
+  color: #73716b;
+  line-height: 1.8;
+}
+.related-journal a {
+  display: block;
+  margin-top: 24px;
+}
+.editorial-masonry {
+  columns: 2;
+  column-gap: 24px;
+}
+.editorial-photo {
+  break-inside: avoid;
+  margin: 0 0 24px;
+}
+.editorial-photo button {
+  display: block;
+  width: 100%;
+  cursor: zoom-in;
+  text-align: left;
+}
+.editorial-photo img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.editorial-photo figcaption {
+  font-size: 11px;
+  color: #73716b;
+  padding-top: 10px;
+}
+.story-hero {
+  margin-bottom: 24px;
+}
+/* Fit the complete cover within the viewport instead of stretching portraits across the page. */
+.story-hero button {
+  max-width: min(100%, calc(80svh * var(--photo-ratio, 1)), calc(960px * var(--photo-ratio, 1)));
+  margin-inline: auto;
+}
+.story-hero img {
+  max-height: min(80svh, 960px);
+  object-fit: contain;
+}
+.editorial :focus-visible {
+  outline: 2px solid #655b49;
+  outline-offset: 5px;
+}
+body:has(.editorial) {
+  background: #f7f6f2;
+}
+body:has(.editorial)::before {
+  display: none;
+}
+body:has(.editorial) header.fixed {
+  --color-foreground: #1c1c1c;
+  --color-background: #f7f6f2;
+  --color-accent: #655b49;
+}
+body:has(.editorial) header.fixed .text-white {
+  color: #1c1c1c;
+}
+body:has(.editorial) footer {
+  --color-foreground: #1c1c1c;
+  --color-accent: #655b49;
+  margin-top: 0;
+  background: #f7f6f2;
+}
+body:has(.editorial) footer .text-white\/20 {
+  color: #73716b;
+}
+@media (max-width: 640px) {
+  .editorial {
+    padding: 112px 20px 40px;
+  }
+  .archive-heading {
+    margin-bottom: 40px;
+  }
+  .archive-nav {
+    gap: 14px 20px;
+    margin-bottom: 32px;
+  }
+  .archive-stories {
+    grid-template-columns: 1fr;
+    gap: 56px;
+    margin-top: 56px;
+  }
+  .archive-featured .archive-cover {
+    aspect-ratio: 4/3;
+  }
+  .archive-caption {
+    padding-top: 18px;
+  }
+  .editorial-masonry {
+    columns: 1;
+  }
+  .story-top {
+    margin-bottom: 40px;
+  }
+  .story-intro {
+    margin-bottom: 32px;
+  }
+  .story-navigation {
+    gap: 16px;
+  }
+  .archive-colophon {
+    margin-top: 64px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .editorial *,
+  .editorial *::before {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .editorial .archive-story:hover img {
+    transform: none;
+  }
+}
+
+/* Tailwind inline theme colors are literals; scope explicit contrast to archive routes. */
+body:has(.editorial) header.fixed {
+  background: rgba(247, 246, 242, 0.96);
+  color: #1c1c1c;
+}
+body:has(.editorial) header.fixed a,
+body:has(.editorial) header.fixed button {
+  color: #1c1c1c;
+}
+body:has(.editorial) header.fixed a span {
+  color: #655b49;
+}
+body:has(.editorial) header.fixed button span {
+  background: #1c1c1c;
+}
+body:has(.editorial) header.fixed button[aria-label] {
+  border-color: #d9d7d0;
+}
+body:has(.editorial) header.fixed nav > div:last-child {
+  background: transparent;
+}
+body:has(.editorial) header.fixed > div {
+  background: #f7f6f2;
+}
+body:has(.editorial) footer {
+  color: #1c1c1c;
+  border-color: #d9d7d0;
+}
+body:has(.editorial) footer [class*="text-foreground"],
+body:has(.editorial) footer [class*="text-accent"] {
+  color: #73716b;
+}
+.editorial .gallery-empty {
+  color: #73716b;
+}
+.editorial .gallery-empty p {
+  color: #73716b;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallery-lightbox * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -20,7 +20,16 @@ www.leonwang.cc {
 
     encode gzip
 
-    request_body {
+    # Allow a 20 MiB photo plus multipart metadata, without accepting a huge batch.
+    @photoUpload path /api/admin/photos /api/admin/photos/*
+    request_body @photoUpload {
+        max_size 22MiB
+    }
+
+    @otherRequests {
+        not path /api/admin/photos /api/admin/photos/*
+    }
+    request_body @otherRequests {
         max_size 20MB
     }
 }

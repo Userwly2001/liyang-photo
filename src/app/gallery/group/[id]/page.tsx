@@ -4,12 +4,13 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { prisma } from '@/lib/prisma'
-import { mapPhoto } from '@/lib/gallery-data'
+import { getPublishedGroups, mapPhoto } from '@/lib/gallery-data'
 import PhotoGrid from '@/components/Gallery/PhotoGrid'
 import GroupShareButton from '@/components/Gallery/GroupShareButton'
 import { getDictionary } from '@/i18n/dictionaries'
 import { getRequestLanguage } from '@/i18n/server'
 import { absoluteUrl } from '@/lib/site'
+import '@/components/Gallery/editorial.css'
 
 async function getGroup(id: string) {
   try {
@@ -27,11 +28,17 @@ async function getGroup(id: string) {
   }
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}): Promise<Metadata> {
   const { id } = await params
   const group = await getGroup(id)
   if (!group) return { title: '作品组未找到 | LEONPHOTO' }
-  const cover = group.photos.find((photo) => photo.id === group.coverPhotoId) || group.photos[0]
+  const cover =
+    group.photos.find((photo) => photo.id === group.coverPhotoId) ||
+    group.photos[0]
   return {
     title: `${group.title} | LEONPHOTO`,
     description: group.description || `${group.title} 摄影作品组`,
@@ -42,70 +49,123 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
       url: `/gallery/group/${group.id}`,
       images: cover ? [absoluteUrl(cover.imageUrl)] : undefined,
     },
-    twitter: cover ? { card: 'summary_large_image', images: [absoluteUrl(cover.imageUrl)] } : undefined,
+    twitter: cover
+      ? { card: 'summary_large_image', images: [absoluteUrl(cover.imageUrl)] }
+      : undefined,
   }
 }
 
-export default async function GroupPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function GroupPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
   const { id } = await params
   const group = await getGroup(id)
   if (!group) notFound()
 
   const lang = await getRequestLanguage()
   const t = getDictionary(lang)
-  const cover = group.photos.find((photo) => photo.id === group.coverPhotoId) || group.photos[0]
+  const cover =
+    group.photos.find((photo) => photo.id === group.coverPhotoId) ||
+    group.photos[0]
   const photos = group.photos.map(mapPhoto)
 
+  const [stories, categories, journals] = await Promise.all([
+    getPublishedGroups(),
+    prisma.category.findMany({ select: { slug: true, label: true } }),
+    photos.length
+      ? prisma.blogPost.findMany({
+          where: {
+            published: true,
+            OR: photos.map((photo) => ({
+              content: { contains: `"photo:${photo.id}"` },
+            })),
+          },
+          select: { id: true, title: true, slug: true, excerpt: true },
+          orderBy: { createdAt: 'desc' },
+          take: 3,
+        })
+      : Promise.resolve([]),
+  ])
+  const position = stories.findIndex((story) => story.id === group.id)
+  const previous = position > 0 ? stories[position - 1] : undefined
+  const next = position >= 0 ? stories[position + 1] : undefined
+  const category =
+    categories.find((item) => item.slug === group.category)?.label ||
+    group.category
+
   return (
-    <main className="min-h-screen pb-24 pt-24">
-      <section className="px-5 sm:px-6">
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-8 flex items-center justify-between gap-5 text-xs">
-            <Link href={`/${group.category === 'landscape' ? 'landscape' : group.category === 'portrait' ? 'portrait' : group.category === 'food' ? 'food' : 'gallery'}`} className="text-foreground/40 transition-colors hover:text-accent">
-              ← {t.gallery.backToGallery}
-            </Link>
+    <div className="editorial">
+      <article className="archive-container">
+        <div className="story-top">
+          <Link href="/gallery">← {t.gallery.backToGallery}</Link>
+          <div className="flex items-center gap-5">
             <GroupShareButton title={group.title} />
-          </div>
-
-          <div className="relative min-h-[56vh] overflow-hidden bg-white/[0.025]">
-            {cover ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={cover.imageUrl} alt={group.title} className="absolute inset-0 h-full w-full object-cover" />
-            ) : (
-              <div className="absolute inset-0 flex items-center justify-center text-xs uppercase tracking-[0.24em] text-foreground/15">
-                {t.gallery.awaitingPhotos}
-              </div>
-            )}
-            <div className="absolute inset-0 bg-black/35" />
-            <div className="relative flex min-h-[56vh] items-end p-6 sm:p-10 lg:p-14">
-              <div className="max-w-2xl">
-                <p className="mb-4 text-[10px] uppercase tracking-[0.3em] text-accent">{group.category} / {photos.length} {t.gallery.frames}</p>
-                <h1 className="text-4xl font-semibold sm:text-6xl lg:text-7xl">{group.title}</h1>
-                {(group.description || group.location || group.shotAt) && (
-                  <div className="mt-6 border-l border-accent/50 pl-5">
-                    {group.description && <p className="max-w-xl text-sm leading-7 text-white/65">{group.description}</p>}
-                    {(group.location || group.shotAt) && (
-                      <p className="mt-3 text-[10px] uppercase tracking-[0.18em] text-white/40">
-                        {[group.location, group.shotAt?.toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-US')].filter(Boolean).join(' · ')}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
+            <span className="archive-kicker">
+              PHOTO STORY /{' '}
+              {position >= 0 ? String(position + 1).padStart(3, '0') : '—'}
+            </span>
           </div>
         </div>
-      </section>
-
-      <section className="mt-14 px-5 sm:mt-20 sm:px-6">
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-8 flex items-end justify-between border-b border-white/10 pb-4">
-            <p className="text-xs uppercase tracking-[0.24em] text-foreground/35">{t.gallery.viewPhotos}</p>
-            <span className="text-[10px] text-accent/55">{photos.length} {t.gallery.frames}</span>
-          </div>
-          <PhotoGrid photos={photos} />
-        </div>
-      </section>
-    </main>
+        <header className="story-intro">
+          <p className="archive-kicker">
+            {[group.location, category].filter(Boolean).join(' — ')}
+          </p>
+          <h1>{group.title}</h1>
+          <p className="archive-meta">
+            {[
+              group.shotAt?.toLocaleDateString(
+                lang === 'zh' ? 'zh-CN' : 'en-US'
+              ),
+              `${photos.length} ${t.gallery.frames}`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+          {group.description && (
+            <p className="story-description">{group.description}</p>
+          )}
+          {(cover?.camera || cover?.lens) && (
+            <p className="story-equipment">
+              {lang === 'zh' ? '封面器材' : 'Cover photograph'} /{' '}
+              {[cover.camera, cover.lens].filter(Boolean).join(' · ')}
+            </p>
+          )}
+        </header>
+        <PhotoGrid photos={photos} editorial heroId={cover?.id} />
+        {journals.length > 0 && (
+          <section className="related-journal" aria-label="Related Journal">
+            <p className="archive-kicker">RELATED JOURNAL</p>
+            {journals.map((post) => (
+              <Link key={post.id} href={`/blog/${post.slug}`}>
+                <h2>{post.title}</h2>
+                {post.excerpt && <p>{post.excerpt}</p>}
+                <span className="inline-block mt-4 text-sm">
+                  {lang === 'zh' ? '阅读随笔' : 'Read the story'} ↗
+                </span>
+              </Link>
+            ))}
+          </section>
+        )}
+        <nav
+          className="story-navigation"
+          aria-label={lang === 'zh' ? '专题切换' : 'Story navigation'}
+        >
+          {previous && (
+            <Link href={`/gallery/group/${previous.id}`}>
+              <span>← PREVIOUS STORY</span>
+              {previous.title}
+            </Link>
+          )}
+          {next && (
+            <Link className="story-next" href={`/gallery/group/${next.id}`}>
+              <span>NEXT STORY →</span>
+              {next.title}
+            </Link>
+          )}
+        </nav>
+      </article>
+    </div>
   )
 }
