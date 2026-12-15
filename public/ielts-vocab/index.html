@@ -509,6 +509,112 @@
     .home-switch {
       top: 72px;
     }
+    .feedback-switch {
+      top: 124px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .feedback-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, 0.55);
+    }
+    .feedback-overlay[hidden] {
+      display: none;
+    }
+    .feedback-panel {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      padding: 24px 22px 20px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+    .feedback-panel h3 {
+      margin: 0 0 10px;
+      font-size: 1.1rem;
+    }
+    .feedback-panel p {
+      margin: 0 0 16px;
+      font-size: 0.88rem;
+      line-height: 1.7;
+      color: var(--text-secondary);
+    }
+    .feedback-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .feedback-mail {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg);
+    }
+    .feedback-mail span {
+      flex: 1;
+      font-size: 0.86rem;
+      word-break: break-all;
+    }
+    .feedback-mail button {
+      flex: none;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--card-bg);
+      color: var(--text);
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .feedback-send {
+      display: block;
+      width: 100%;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+    .feedback-hint {
+      margin: 10px 0 0 !important;
+      font-size: 0.75rem !important;
+      line-height: 1.6 !important;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+    .feedback-mailto {
+      display: block;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      text-align: center;
+      text-decoration: underline;
+    }
     @media (hover: none) and (pointer: coarse) {
       .mobile-keyboard {
         display: none;
@@ -541,6 +647,9 @@
       }
       .home-switch {
         top: 58px;
+      }
+      .feedback-switch {
+        top: 104px;
       }
       body {
         align-items: flex-start;
@@ -647,6 +756,22 @@
 <body>
 <a class="page-switch" href="/ielts-vocab/handout.html">课程讲义</a>
 <a class="page-switch home-switch" href="/">个人主页</a>
+<button class="page-switch feedback-switch" id="feedbackBtn" type="button">问题反馈</button>
+
+<div class="feedback-overlay" id="feedbackOverlay" hidden>
+  <div class="feedback-panel" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
+    <button class="feedback-close" id="feedbackClose" type="button" aria-label="关闭">✕</button>
+    <h3 id="feedbackTitle">问题反馈</h3>
+    <p>遇到单词、发音或显示异常，欢迎反馈。点下方按钮复制内容，粘贴到任意邮箱发给我即可。</p>
+    <div class="feedback-mail">
+      <span id="feedbackEmail">liyang.wang.max@icloud.com</span>
+      <button id="feedbackCopy" type="button">复制邮箱</button>
+    </div>
+    <button class="feedback-send" id="feedbackCopyAll" type="button">复制反馈内容</button>
+    <p class="feedback-hint" id="feedbackHint">内容含主题和当前章节、单词，直接粘贴到邮件正文即可。</p>
+    <a class="feedback-mailto" id="feedbackSend" href="mailto:liyang.wang.max@icloud.com">或使用邮件应用打开</a>
+  </div>
+</div>
 <button class="sidebar-toggle" id="sidebarToggle" title="词汇总览">📋</button>
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
@@ -1550,5 +1675,118 @@
 })();
 </script>
 <script src="/track-visit.js"></script>
+<script>
+(function(){
+  const EMAIL = 'liyang.wang.max@icloud.com';
+  const SUBJECT = '雅思刷词问题反馈';
+  const btn = document.getElementById('feedbackBtn');
+  const overlay = document.getElementById('feedbackOverlay');
+  const closeBtn = document.getElementById('feedbackClose');
+  const copyBtn = document.getElementById('feedbackCopy');
+  const copyAllBtn = document.getElementById('feedbackCopyAll');
+  const hint = document.getElementById('feedbackHint');
+  const sendLink = document.getElementById('feedbackSend');
+  let lastFocus = null;
+
+  function currentInfo(){
+    const chapter = document.getElementById('chapterSelect');
+    const chapterText = chapter && chapter.options[chapter.selectedIndex] ? chapter.options[chapter.selectedIndex].text : '';
+    const slots = document.getElementById('letterSlots');
+    const letters = slots ? slots.textContent.replace(/\s+/g, ' ').trim() : '';
+    const chinese = document.getElementById('chineseDisplay');
+    const meaning = chinese ? chinese.textContent.trim() : '';
+    return { chapterText, letters, meaning };
+  }
+
+  function buildBody(){
+    const info = currentInfo();
+    return [
+      '问题描述：（请写清具体现象）',
+      '',
+      '章节：' + (info.chapterText || '-'),
+      '单词：' + (info.letters || '-'),
+      '释义：' + (info.meaning || '-'),
+      '页面：' + location.href,
+      '浏览器：' + navigator.userAgent,
+    ].join('\n');
+  }
+
+  function buildFeedbackText(){
+    return [
+      '收件人：' + EMAIL,
+      '主题：' + SUBJECT,
+      '',
+      buildBody(),
+    ].join('\n');
+  }
+
+  async function copyText(text){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const temp = document.createElement('textarea');
+    temp.value = text;
+    temp.style.position = 'fixed';
+    temp.style.opacity = '0';
+    document.body.appendChild(temp);
+    temp.select();
+    document.execCommand('copy');
+    temp.remove();
+  }
+
+  function flash(button, text, original){
+    button.textContent = text;
+    setTimeout(()=>{ button.textContent = original; }, 1800);
+  }
+
+  function openPanel(){
+    lastFocus = document.activeElement;
+    sendLink.href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent(SUBJECT) + '&body=' + encodeURIComponent(buildBody());
+    overlay.hidden = false;
+    document.body.style.overflow = 'hidden';
+    closeBtn.focus();
+  }
+
+  function closePanel(){
+    overlay.hidden = true;
+    document.body.style.overflow = '';
+    if(lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
+  }
+
+  btn.addEventListener('click', openPanel);
+  closeBtn.addEventListener('click', closePanel);
+  overlay.addEventListener('click', (e)=>{ if(e.target === overlay) closePanel(); });
+
+  document.addEventListener('keydown', (e)=>{
+    if(overlay.hidden) return;
+    if(e.key === 'Escape') closePanel();
+    e.stopPropagation();
+  }, true);
+
+  copyBtn.addEventListener('click', async ()=>{
+    try{
+      await copyText(EMAIL);
+      flash(copyBtn, '已复制', '复制邮箱');
+    }catch(err){
+      flash(copyBtn, '复制失败，请手动选择', '复制邮箱');
+    }
+  });
+
+  copyAllBtn.addEventListener('click', async ()=>{
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        await copyText(buildFeedbackText());
+      } else {
+        await copyText(buildBody());
+      }
+      flash(copyAllBtn, '已复制，去邮件粘贴', '复制反馈内容');
+      if(hint) hint.textContent = '已复制到剪贴板，收件人 ' + EMAIL;
+    }catch(err){
+      flash(copyAllBtn, '复制失败，请手动选择文本', '复制反馈内容');
+    }
+  });
+})();
+</script>
 </body>
 </html>
