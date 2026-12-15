@@ -773,7 +773,6 @@
         }
 
         // ===================== 语音 =====================
-        let cachedVoices = [];
         const VOCAB_AUDIO_VERSION = '20260629-audio-1';
         let vocabAudioManifest = null;
         let vocabAudioPromise = null;
@@ -832,30 +831,11 @@
                 return false;
             }
         }
-        async function initVoices() {
-            return new Promise(resolve => {
-                if (!('speechSynthesis' in window)) {
-                    resolve([]);
-                    return;
-                }
-                const voices = window.speechSynthesis.getVoices();
-                if (voices.length > 0) {
-                    cachedVoices = voices;
-                    resolve(voices);
-                } else {
-                    window.speechSynthesis.addEventListener('voiceschanged', () => {
-                        cachedVoices = window.speechSynthesis.getVoices();
-                        resolve(cachedVoices);
-                    }, { once: true });
-                }
-            });
-        }
-
         async function speakWithBrowser(word) {
             if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return false;
-            if (cachedVoices.length === 0) await initVoices();
+            if (wordAudio) wordAudio.pause();
             window.speechSynthesis.cancel();
-            await new Promise(resolve => setTimeout(resolve, 20));
+            window.speechSynthesis.resume();
 
             return new Promise(resolve => {
                 let settled = false;
@@ -863,7 +843,7 @@
                 utterance.lang = 'en-US';
                 utterance.rate = 0.9;
                 utterance.volume = 1;
-                const voices = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
+                const voices = window.speechSynthesis.getVoices();
                 const preferredVoice = voices.find(v => v.lang === 'en-US') || voices.find(v => v.lang.startsWith('en'));
                 if (preferredVoice) utterance.voice = preferredVoice;
                 const done = (ok) => {
@@ -887,11 +867,10 @@
         }
 
         async function speakWord(word, wordData) {
-            if (wordData && await playWordAudio(wordData)) return;
             if (await speakWithBrowser(word)) return;
+            if (wordData && await playWordAudio(wordData)) return;
             alert('您的浏览器暂时无法播放发音');
         }
-        initVoices();
 
         // ===================== 侧边栏 =====================
         function buildSidebar() {

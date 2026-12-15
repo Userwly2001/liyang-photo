@@ -785,7 +785,6 @@
   let todayStr = new Date().toISOString().slice(0,10);
 
   // 语音
-  let voices=[], speechReady=false;
   const VOCAB_AUDIO_VERSION = '20260629-audio-1';
   let vocabAudioManifest = null;
   let vocabAudioPromise = null;
@@ -851,15 +850,12 @@
       return false;
     }
   }
-  function loadVoices(){ return new Promise(resolve => { if(!('speechSynthesis' in window)) return resolve([]); voices=window.speechSynthesis.getVoices(); if(voices.length) resolve(voices); else window.speechSynthesis.addEventListener('voiceschanged',()=>{ voices=window.speechSynthesis.getVoices(); resolve(voices); },{once:true}); }); }
-  async function initSpeech(){ if(speechReady) return true; try{ await loadVoices(); if('speechSynthesis' in window) window.speechSynthesis.resume(); speechReady=true; return true; }catch(e){ return false; } }
   async function speakWithBrowser(word){
-    if(!('speechSynthesis' in window)) return false;
-    if(!speechReady) await initSpeech();
-    if(!('SpeechSynthesisUtterance' in window)) return false;
+    if(!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return false;
+    if(wordAudio) wordAudio.pause();
     window.speechSynthesis.cancel();
-    await new Promise(r=>setTimeout(r,50));
-    if(voices.length===0) voices = window.speechSynthesis.getVoices();
+    window.speechSynthesis.resume();
+    const voices = window.speechSynthesis.getVoices();
     return new Promise(resolve=>{
       let settled = false;
       const u = new SpeechSynthesisUtterance(word); u.lang='en-US'; u.rate=0.9; u.volume=1;
@@ -884,13 +880,11 @@
     });
   }
   async function speakWord(word, wordData){
-    if(wordData && await playWordAudio(wordData)) return;
     if(await speakWithBrowser(word)) return;
+    if(wordData && await playWordAudio(wordData)) return;
     const statusEl = document.getElementById('speechStatus');
     statusEl.textContent='⚠️';
   }
-  document.addEventListener('click', ()=>initSpeech(), {once:true});
-  document.addEventListener('keydown', ()=>initSpeech(), {once:true});
 
   // DOM
   const chapterSelect = document.getElementById('chapterSelect');
@@ -1404,7 +1398,6 @@
     }
   });
 
-  answerInput.addEventListener('focus', ()=>initSpeech(), {once:true});
   letterSlots.addEventListener('click', ()=>{
     if(!isAnswered) answerInput.focus();
   });
